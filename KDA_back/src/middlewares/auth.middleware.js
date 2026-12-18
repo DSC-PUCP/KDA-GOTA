@@ -39,11 +39,20 @@ export const authorize = async (req, res, next) => {
         });
         if (!usuario) throw unauthorized("La cuenta ya no está activa");
 
-        req.user = { id: usuario.id, correo: usuario.correo };
+        req.user = { id: usuario.id, correo: usuario.correo, role: usuario.role };
         next();
     } catch (error) {
         next(error);
     }
+};
+
+export const requireRole = (...roles) => (req, res, next) => {
+    if (!req.user || !roles.includes(req.user.role)) {
+        const error = new Error("Insufficient permissions");
+        error.statusCode = 403;
+        return next(error);
+    }
+    return next();
 };
 
 export default authorize;

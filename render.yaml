@@ -1,7 +1,7 @@
 # Despliegue gratuito en Render.com (un solo servicio).
 # Express sirve la API y el frontend estático desde el MISMO origen: 1 URL, sin CORS.
-# La BD SQLite es efímera en el plan free; por eso se migra y se re-siembra en cada
-# arranque (start:prod), así la demo siempre tiene datos.
+# El disco SQLite del plan free es efímero. Es solo una demo; para persistencia
+# real configura un disco persistente y una DATABASE_URL dentro de ese disco.
 services:
   - type: web
     name: kda-gota
@@ -9,6 +9,8 @@ services:
     plan: free
     rootDir: KDA_back
     buildCommand: npm install && npx prisma generate
+    # start:prod aplica migraciones pendientes: revisar API_CONTRACT.md y respaldar
+    # SQLite antes de cualquier despliegue si la migración histórica está pendiente.
     startCommand: npm run start:prod
     autoDeploy: true
     envVars:
@@ -36,4 +38,6 @@ services:
         value: admin@pucp.edu.pe
       - key: ADMIN_PASSWORD
         sync: false
+      # Este servicio en mismo origen no requiere CORS. Si se separa el frontend,
+      # configurar CORS_ORIGINS con sus orígenes exactos.
       # PORT lo inyecta Render automáticamente; app.js lo respeta (PORT || 3000).

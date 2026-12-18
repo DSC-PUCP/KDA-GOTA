@@ -3,7 +3,7 @@ import cors from 'cors';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import {PORT} from './src/config/env.js';
+import { ALLOWED_CORS_ORIGINS, JWT_SECRET, NODE_ENV, PORT } from './src/config/env.js';
 
 import bebederoRouter from "./src/routes/bebedero.rutas/bebedero.routes.js";
 import codigoRouter from "./src/routes/bebedero.rutas/codigoqr.routes.js";
@@ -26,7 +26,17 @@ const FRONT_DIR = path.resolve(__dirname, '../KDA_front');
 
 const app = express();
 
-app.use(cors()); // respaldo: permite que el front funcione aunque corra en otro origen (ej. Live Server)
+if (NODE_ENV === 'production' && !JWT_SECRET) {
+    throw new Error('JWT_SECRET must be configured in production');
+}
+
+app.use(cors({
+    origin(origin, callback) {
+        // Requests without Origin (same-origin, CLI and service-to-service) are not
+        // browser CORS requests; browser origins must match the configured allowlist.
+        callback(null, !origin || ALLOWED_CORS_ORIGINS.includes(origin));
+    },
+}));
 app.use(express.json());
 app.use(express.urlencoded({ extended: false })); // process in simple format
 

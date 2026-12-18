@@ -92,20 +92,23 @@ async function sembrarCodigosQR() {
 // La contraseña NO tiene valor por defecto adrede — un default sería una puerta
 // trasera conocida en cada despliegue del proyecto.
 async function sembrarAdmin() {
+    const correo = ADMIN_EMAIL || 'admin@pucp.edu.pe';
+    const existente = await client.user.findUnique({ where: { correo } });
+    if (existente) {
+        if (existente.role !== 'ADMIN') {
+            await client.user.update({ where: { id: existente.id }, data: { role: 'ADMIN' } });
+        }
+        console.log(`Admin: ya existe (${correo}).`);
+        return;
+    }
+
     if (!ADMIN_PASSWORD) {
         console.log('Admin: omitido, falta ADMIN_PASSWORD en el entorno.');
         return;
     }
 
-    const correo = ADMIN_EMAIL || 'admin@pucp.edu.pe';
-    const existente = await client.user.findUnique({ where: { correo } });
-    if (existente) {
-        console.log(`Admin: ya existe (${correo}).`);
-        return;
-    }
-
     await client.user.create({
-        data: { correo, password: await bcrypt.hash(ADMIN_PASSWORD, 10) },
+        data: { correo, password: await bcrypt.hash(ADMIN_PASSWORD, 10), role: 'ADMIN' },
     });
     console.log(`Admin: creado (${correo}).`);
 }

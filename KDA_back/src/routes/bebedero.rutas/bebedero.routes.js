@@ -7,7 +7,7 @@ import {
     getBebederosByPabellon,
     updateBebedero
 } from "../../controllers/bebedero/bebedero.controller.js";
-import authorize from "../../middlewares/auth.middleware.js";
+import authorize, { requireRole } from "../../middlewares/auth.middleware.js";
 
 const bebederoRouter = new Router();
 
@@ -16,13 +16,13 @@ bebederoRouter.get('/', getBebederos);
 
 bebederoRouter.get('/pabellon/:id', getBebederosByPabellon);
 
-// PROTEGIDO: el detalle sí incluye los reportes, con el correo de quien reportó.
-bebederoRouter.get('/:id', authorize, getBebederoById);
+// Los detalles y cambios de inventario requieren un administrador.
+bebederoRouter.get('/:id', authorize, requireRole('ADMIN'), getBebederoById);
 
-bebederoRouter.post('/', authorize, createBebedero);
+bebederoRouter.post('/', authorize, requireRole('ADMIN'), createBebedero);
 
-bebederoRouter.put('/:id', authorize, updateBebedero);
+bebederoRouter.put('/:id', authorize, requireRole('ADMIN'), updateBebedero);
 
-bebederoRouter.delete('/:id', authorize, deleteBebedero);
+bebederoRouter.delete('/:id', authorize, requireRole('ADMIN'), deleteBebedero);
 
 export default bebederoRouter;

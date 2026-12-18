@@ -1,6 +1,13 @@
 import client from "../../database/sqlite.js";
+import { reporteParaLectura } from "../../utils/reporte-privacidad.js";
 
-const parseId = (id) => Number.parseInt(id, 10);
+const parseId = (id) => {
+    if (typeof id !== "number" && typeof id !== "string") return null;
+    const text = String(id).trim();
+    if (!/^[1-9]\d*$/.test(text)) return null;
+    const parsed = Number(text);
+    return Number.isSafeInteger(parsed) ? parsed : null;
+};
 
 const notFound = () => {
     const error = new Error("Bebedero not found");
@@ -8,11 +15,49 @@ const notFound = () => {
     return error;
 };
 
+const badRequest = (message) => {
+    const error = new Error(message);
+    error.statusCode = 400;
+    return error;
+};
+
+const BEBEDERO_STATES = new Map([
+    ["ACTIVO", "ACTIVO"],
+    ["FUNCIONANDO", "ACTIVO"],
+    ["MANTENIMIENTO", "MANTENIMIENTO"],
+    ["FUERA DE SERVICIO", "FUERA DE SERVICIO"],
+    ["FUERA_DE_SERVICIO", "FUERA DE SERVICIO"],
+]);
+
+const normalizeState = (value) => {
+    if (value === undefined) return undefined;
+    if (typeof value !== "string") throw badRequest("estado must be ACTIVO, MANTENIMIENTO or FUERA_DE_SERVICIO");
+    const canonical = BEBEDERO_STATES.get(value.trim().toUpperCase());
+    if (!canonical) throw badRequest("estado must be ACTIVO, MANTENIMIENTO or FUERA_DE_SERVICIO");
+    return canonical;
+};
+
+const coordinate = (value, field, min, max, required = false) => {
+    if (value === undefined && !required) return undefined;
+    const number = typeof value === "number" ? value : (typeof value === "string" && value.trim() ? Number(value) : NaN);
+    if (!Number.isFinite(number) || number < min || number > max) {
+        throw badRequest(`${field} must be a finite number between ${min} and ${max}`);
+    }
+    return number;
+};
+
 export const getBebederos = async (req, res, next) => {
     try {
         const bebederos = await client.bebedero.findMany({
             where: { activo: true },
-            include: { pabellon: true, codigos_qr: true },
+            include: {
+                pabellon: true,
+                codigos_qr: true,
+                // `reportes` preserves the existing frontend's length-based contract;
+                // only IDs of active reports are returned, never emails or report data.
+                reportes: { where: { activo: true }, select: { id: true } },
+                _count: { select: { reportes: { where: { activo: true } } } },
+            },
             orderBy: { id: "asc" },
         });
 
@@ -24,14 +69,19 @@ export const getBebederos = async (req, res, next) => {
 
 export const getBebederoById = async (req, res, next) => {
     try {
+        const id = parseId(req.params.id);
+        if (id === null) throw badRequest("id must be a positive integer");
         const bebedero = await client.bebedero.findFirst({
-            where: { id: parseId(req.params.id), activo: true },
+            where: { id, activo: true },
             include: { pabellon: true, codigos_qr: true, reportes: true, controles: true },
         });
 
         if (!bebedero) throw notFound();
 
-        res.status(200).json({ success: true, data: bebedero });
+        res.status(200).json({
+            success: true,
+            data: { ...bebedero, reportes: bebedero.reportes.map(reporteParaLectura) },
+        });
     } catch (error) {
         next(error);
     }
@@ -39,15 +89,22 @@ export const getBebederoById = async (req, res, next) => {
 
 export const createBebedero = async (req, res, next) => {
     try {
+        if (!req.body || typeof req.body !== "object" || Array.isArray(req.body)) {
+            throw badRequest("Request body must be a JSON object");
+        }
         const { codigo, latitud, longitud, estado, pabellon_id } = req.body;
+        const latitude = coordinate(latitud, "latitud", -90, 90, true);
+        const longitude = coordinate(longitud, "longitud", -180, 180, true);
+        const pabellonId = parseId(pabellon_id);
+        if (pabellonId === null) throw badRequest("pabellon_id must be a positive integer");
 
         const bebedero = await client.bebedero.create({
             data: {
                 codigo,
-                latitud: Number(latitud),
-                longitud: Number(longitud),
-                estado,
-                pabellon_id: parseId(pabellon_id),
+                latitud: latitude,
+                longitud: longitude,
+                estado: normalizeState(estado),
+                pabellon_id: pabellonId,
             },
         });
 
@@ -59,8 +116,19 @@ export const createBebedero = async (req, res, next) => {
 
 export const updateBebedero = async (req, res, next) => {
     try {
+        if (!req.body || typeof req.body !== "object" || Array.isArray(req.body)) {
+            throw badRequest("Request body must be a JSON object");
+        }
         const id = parseId(req.params.id);
+        if (id === null) throw badRequest("id must be a positive integer");
         const { codigo, latitud, longitud, estado, activo, pabellon_id } = req.body;
+
+        const latitude = coordinate(latitud, "latitud", -90, 90);
+        const longitude = coordinate(longitud, "longitud", -180, 180);
+        const pabellonId = pabellon_id === undefined ? undefined : parseId(pabellon_id);
+        if (pabellon_id !== undefined && pabellonId === null) {
+            throw badRequest("pabellon_id must be a positive integer");
+        }
 
         const exists = await client.bebedero.findFirst({ where: { id, activo: true } });
         if (!exists) throw notFound();
@@ -69,11 +137,11 @@ export const updateBebedero = async (req, res, next) => {
             where: { id },
             data: {
                 codigo,
-                latitud: latitud === undefined ? undefined : Number(latitud),
-                longitud: longitud === undefined ? undefined : Number(longitud),
-                estado,
+                latitud: latitude,
+                longitud: longitude,
+                estado: normalizeState(estado),
                 activo,
-                pabellon_id: pabellon_id === undefined ? undefined : parseId(pabellon_id),
+                pabellon_id: pabellonId,
             },
         });
 
@@ -86,6 +154,7 @@ export const updateBebedero = async (req, res, next) => {
 export const deleteBebedero = async (req, res, next) => {
     try {
         const id = parseId(req.params.id);
+        if (id === null) throw badRequest("id must be a positive integer");
 
         const exists = await client.bebedero.findFirst({ where: { id, activo: true } });
         if (!exists) throw notFound();
@@ -103,8 +172,10 @@ export const deleteBebedero = async (req, res, next) => {
 
 export const getBebederosByPabellon = async (req, res, next) => {
     try {
+        const pabellonId = parseId(req.params.id);
+        if (pabellonId === null) throw badRequest("id must be a positive integer");
         const bebederos = await client.bebedero.findMany({
-            where: { pabellon_id: parseId(req.params.id), activo: true },
+            where: { pabellon_id: pabellonId, activo: true },
             include: { pabellon: true, codigos_qr: true },
             orderBy: { id: "asc" },
         });

@@ -1,24 +1,112 @@
 import client from "../../database/sqlite.js";
+import { reporteParaLectura } from "../../utils/reporte-privacidad.js";
 
-const parseId = (id) => Number.parseInt(id, 10);
+const parsePositiveId = (value) => {
+    if (typeof value !== "number" && typeof value !== "string") return null;
+    const text = String(value).trim();
+    if (!/^[1-9]\d*$/.test(text)) return null;
+    const id = Number(text);
+    return Number.isSafeInteger(id) ? id : null;
+};
 
-const notFound = () => {
-    const error = new Error("Reporte not found");
+const badRequest = (message) => {
+    const error = new Error(message);
+    error.statusCode = 400;
+    return error;
+};
+
+const notFound = (message = "Resource not found") => {
+    const error = new Error(message);
     error.statusCode = 404;
     return error;
 };
 
+const FLOW_STATES = new Set(["PENDIENTE", "REVISION", "RESUELTO"]);
+const normalizeKey = (value) => value
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .trim()
+    .toUpperCase()
+    .replace(/[\s/-]+/g, "_")
+    .replace(/[^A-Z0-9_]/g, "");
+
+const normalizeFlowState = (value) => {
+    if (typeof value !== "string") throw badRequest("tipo must be a valid report workflow state");
+    const key = normalizeKey(value);
+    const canonical = key === "EN_REVISION" ? "REVISION" : key;
+    if (!FLOW_STATES.has(canonical)) throw badRequest("tipo must be PENDIENTE, REVISION or RESUELTO");
+    return canonical;
+};
+
+// `tipo` is the workflow state; `estado` is the problem category. Older
+// frontend labels are mapped explicitly rather than stored as arbitrary text.
+const PROBLEM_ALIASES = new Map([
+    ["FUGA", "FUGA"],
+    ["FUGA_DE_AGUA", "FUGA"],
+    ["FUGA_O_GOTEO", "FUGA"],
+    ["AGUA_TURBIA", "AGUA_TURBIA"],
+    ["MAL_OLOR", "MAL_OLOR"],
+    ["MAL_SABOR", "MAL_SABOR"],
+    ["FUERA_DE_SERVICIO", "FUERA_DE_SERVICIO"],
+    ["NO_SALE_AGUA_FUERA_DE_SERVICIO", "FUERA_DE_SERVICIO"],
+    ["CALIDAD_AGUA", "CALIDAD_AGUA"],
+    ["FILTRO_EN_MAL_ESTADO_AGUA_CON_MAL_SABOR_U_OLOR", "CALIDAD_AGUA"],
+    ["BAJA_PRESION_CHORRO_DEBIL", "BAJA_PRESION"],
+    ["DANO_FISICO_VANDALISMO", "DANO_FISICO"],
+    ["FALTA_DE_HIGIENE", "FALTA_DE_HIGIENE"],
+    ["OTRO", "OTRO"],
+]);
+
+const normalizeProblem = (value) => {
+    if (typeof value !== "string") throw badRequest("estado must be a valid problem category");
+    const canonical = PROBLEM_ALIASES.get(normalizeKey(value));
+    if (!canonical) {
+        throw badRequest("estado must be FUGA, AGUA_TURBIA, MAL_OLOR, MAL_SABOR or FUERA_DE_SERVICIO (or a supported legacy category)");
+    }
+    return canonical;
+};
+
 const parseDate = (value) => {
-    if (!value) return value;
+    if (value === undefined) return new Date();
+    if (typeof value !== "string" && !(value instanceof Date)) {
+        throw badRequest("fecha_revision must be a valid date");
+    }
 
     const date = new Date(value);
     if (Number.isNaN(date.getTime())) {
-        const error = new Error("fecha_revision must be a valid date");
-        error.statusCode = 400;
-        throw error;
+        throw badRequest("fecha_revision must be a valid date");
     }
 
     return date;
+};
+
+const normalizeEmail = (value) => {
+    if (value === undefined || value === null || value === "") return null;
+    if (typeof value !== "string") throw badRequest("correo_reporte must be a valid email address");
+    const email = value.trim();
+    if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        throw badRequest("correo_reporte must be a valid email address");
+    }
+    return email;
+};
+
+const normalizeObservation = (value) => {
+    if (value === undefined || value === null) return null;
+    if (typeof value !== "string" || value.length > 500) {
+        throw badRequest("observacion must be a string of at most 500 characters");
+    }
+    return value.trim() || null;
+};
+
+const requireExistingBebedero = async (value) => {
+    const bebederoId = parsePositiveId(value);
+    if (bebederoId === null) throw badRequest("bebedero_id must be a positive integer");
+    const bebedero = await client.bebedero.findFirst({
+        where: { id: bebederoId, activo: true },
+        select: { id: true },
+    });
+    if (!bebedero) throw notFound("Bebedero not found");
+    return bebederoId;
 };
 
 // Filtros + paginación: el panel no puede traerse la tabla entera para contar en
@@ -34,8 +122,11 @@ export const getReportes = async (req, res, next) => {
         if (req.query.tipo) where.tipo = req.query.tipo;
         if (req.query.problema) where.estado = req.query.problema;
 
-        const bebederoId = parseId(req.query.bebedero_id);
-        if (Number.isInteger(bebederoId)) where.bebedero_id = bebederoId;
+        if (req.query.bebedero_id !== undefined) {
+            const bebederoId = parsePositiveId(req.query.bebedero_id);
+            if (bebederoId === null) throw badRequest("bebedero_id must be a positive integer");
+            where.bebedero_id = bebederoId;
+        }
 
         const [total, reportes] = await Promise.all([
             client.reporte.count({ where }),
@@ -50,7 +141,7 @@ export const getReportes = async (req, res, next) => {
 
         res.status(200).json({
             success: true,
-            data: reportes,
+            data: reportes.map(reporteParaLectura),
             meta: { total, pagina, porPagina, paginas: Math.max(1, Math.ceil(total / porPagina)) },
         });
     } catch (error) {
@@ -111,14 +202,16 @@ export const getResumenReportes = async (req, res, next) => {
 
 export const getReporteById = async (req, res, next) => {
     try {
+        const id = parsePositiveId(req.params.id);
+        if (id === null) throw badRequest("id must be a positive integer");
         const reporte = await client.reporte.findFirst({
-            where: { id: parseId(req.params.id), activo: true },
+            where: { id, activo: true },
             include: { bebedero: true, control_calidad: true },
         });
 
         if (!reporte) throw notFound();
 
-        res.status(200).json({ success: true, data: reporte });
+        res.status(200).json({ success: true, data: reporteParaLectura(reporte) });
     } catch (error) {
         next(error);
     }
@@ -126,20 +219,42 @@ export const getReporteById = async (req, res, next) => {
 
 export const createReporte = async (req, res, next) => {
     try {
+        if (!req.body || typeof req.body !== "object" || Array.isArray(req.body)) {
+            throw badRequest("Request body must be a JSON object");
+        }
         const { tipo, estado, fecha_revision, observacion, correo_reporte, bebedero_id } = req.body;
+        const workflowState = tipo === undefined ? "PENDIENTE" : normalizeFlowState(tipo);
+        // The public report endpoint may create pending reports only; workflow
+        // transitions belong to authenticated staff endpoints.
+        if (workflowState !== "PENDIENTE") {
+            throw badRequest("Public reports must use tipo PENDIENTE");
+        }
+        const problem = normalizeProblem(estado);
+        const bebederoId = await requireExistingBebedero(bebedero_id);
 
         const reporte = await client.reporte.create({
             data: {
-                tipo,
-                estado,
+                tipo: workflowState,
+                estado: problem,
                 fecha_revision: parseDate(fecha_revision),
-                observacion,
-                correo_reporte,
-                bebedero_id: parseId(bebedero_id),
+                observacion: normalizeObservation(observacion),
+                correo_reporte: normalizeEmail(correo_reporte),
+                bebedero_id: bebederoId,
             },
         });
 
-        res.status(201).json({ success: true, data: reporte });
+        const { id, tipo: savedType, estado: savedState, fecha_revision: savedDate, bebedero_id: savedBebederoId, createdAt } = reporte;
+        res.status(201).json({
+            success: true,
+            data: {
+                id,
+                tipo: savedType,
+                estado: savedState,
+                fecha_revision: savedDate,
+                bebedero_id: savedBebederoId,
+                createdAt,
+            },
+        });
     } catch (error) {
         next(error);
     }
@@ -147,26 +262,32 @@ export const createReporte = async (req, res, next) => {
 
 export const updateReporte = async (req, res, next) => {
     try {
-        const id = parseId(req.params.id);
+        if (!req.body || typeof req.body !== "object" || Array.isArray(req.body)) {
+            throw badRequest("Request body must be a JSON object");
+        }
+        const id = parsePositiveId(req.params.id);
+        if (id === null) throw badRequest("id must be a positive integer");
         const { tipo, estado, fecha_revision, observacion, correo_reporte, activo, bebedero_id } = req.body;
 
         const exists = await client.reporte.findFirst({ where: { id, activo: true } });
         if (!exists) throw notFound();
 
+        let bebederoId;
+        if (bebedero_id !== undefined) bebederoId = await requireExistingBebedero(bebedero_id);
         const reporte = await client.reporte.update({
             where: { id },
             data: {
-                tipo,
-                estado,
+                tipo: tipo === undefined ? undefined : normalizeFlowState(tipo),
+                estado: estado === undefined ? undefined : normalizeProblem(estado),
                 fecha_revision: fecha_revision === undefined ? undefined : parseDate(fecha_revision),
-                observacion,
-                correo_reporte,
+                observacion: observacion === undefined ? undefined : normalizeObservation(observacion),
+                correo_reporte: correo_reporte === undefined ? undefined : normalizeEmail(correo_reporte),
                 activo,
-                bebedero_id: bebedero_id === undefined ? undefined : parseId(bebedero_id),
+                bebedero_id: bebederoId,
             },
         });
 
-        res.status(200).json({ success: true, data: reporte });
+        res.status(200).json({ success: true, data: reporteParaLectura(reporte) });
     } catch (error) {
         next(error);
     }
@@ -174,7 +295,8 @@ export const updateReporte = async (req, res, next) => {
 
 export const deleteReporte = async (req, res, next) => {
     try {
-        const id = parseId(req.params.id);
+        const id = parsePositiveId(req.params.id);
+        if (id === null) throw badRequest("id must be a positive integer");
 
         const exists = await client.reporte.findFirst({ where: { id, activo: true } });
         if (!exists) throw notFound();
@@ -192,13 +314,15 @@ export const deleteReporte = async (req, res, next) => {
 
 export const getReportesByBebedero = async (req, res, next) => {
     try {
+        const bebederoId = parsePositiveId(req.params.id);
+        if (bebederoId === null) throw badRequest("id must be a positive integer");
         const reportes = await client.reporte.findMany({
-            where: { bebedero_id: parseId(req.params.id), activo: true },
+            where: { bebedero_id: bebederoId, activo: true },
             include: { bebedero: true, control_calidad: true },
             orderBy: { id: "asc" },
         });
 
-        res.status(200).json({ success: true, data: reportes });
+        res.status(200).json({ success: true, data: reportes.map(reporteParaLectura) });
     } catch (error) {
         next(error);
     }

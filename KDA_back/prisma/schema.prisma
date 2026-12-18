@@ -14,6 +14,7 @@ model User {
   id            Int       @id @default(autoincrement())
   correo        String    @unique
   password      String
+  role          String    @default("USER")
   activo        Boolean   @default(true)
   latest_login  DateTime? // Opcional, ya que al registrarse puede ser nulo
   created_at    DateTime  @default(now())

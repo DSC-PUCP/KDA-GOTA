@@ -1,4 +1,5 @@
 import client from "../../database/sqlite.js";
+import { reporteParaLectura } from "../../utils/reporte-privacidad.js";
 
 const parseId = (id) => Number.parseInt(id, 10);
 
@@ -7,6 +8,11 @@ const notFound = () => {
     error.statusCode = 404;
     return error;
 };
+
+const controlParaLectura = (control) => ({
+    ...control,
+    reporte: control.reporte ? reporteParaLectura(control.reporte) : null,
+});
 
 const parseDate = (value, field) => {
     if (!value) return value;
@@ -29,7 +35,7 @@ export const getControlesCalidad = async (req, res, next) => {
             orderBy: { id: "asc" },
         });
 
-        res.status(200).json({ success: true, data: controles });
+        res.status(200).json({ success: true, data: controles.map(controlParaLectura) });
     } catch (error) {
         next(error);
     }
@@ -44,7 +50,7 @@ export const getControlCalidadById = async (req, res, next) => {
 
         if (!control) throw notFound();
 
-        res.status(200).json({ success: true, data: control });
+        res.status(200).json({ success: true, data: controlParaLectura(control) });
     } catch (error) {
         next(error);
     }
@@ -151,7 +157,7 @@ export const getControlesByBebedero = async (req, res, next) => {
             orderBy: { id: "asc" },
         });
 
-        res.status(200).json({ success: true, data: controles });
+        res.status(200).json({ success: true, data: controles.map(controlParaLectura) });
     } catch (error) {
         next(error);
     }
@@ -166,7 +172,7 @@ export const getControlByReporte = async (req, res, next) => {
 
         if (!control) throw notFound();
 
-        res.status(200).json({ success: true, data: control });
+        res.status(200).json({ success: true, data: controlParaLectura(control) });
     } catch (error) {
         next(error);
     }

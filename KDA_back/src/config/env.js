@@ -10,6 +10,7 @@ export const {
     JWT_EXPIRES_IN,
     APP_URL,
     QR_SALT,
+    CORS_ORIGINS,
     ADMIN_EMAIL,
     ADMIN_PASSWORD
 } = process.env; // viene del env variable file
@@ -24,3 +25,14 @@ export const URL_PUBLICA = (APP_URL || `http://localhost:${PORT || 3000}`).repla
 // tiempo: si cambia, todos los QR ya impresos y pegados dejan de resolver.
 // Por eso no se autogenera en cada despliegue (a diferencia de JWT_SECRET).
 export const SALT_QR = QR_SALT || 'kda-gota-qr';
+
+const localOrigins = NODE_ENV === 'production'
+    ? []
+    : ['http://localhost:5500', 'http://127.0.0.1:5500'];
+
+export const ALLOWED_CORS_ORIGINS = [
+    ...new Set([
+        ...localOrigins,
+        ...(CORS_ORIGINS || '').split(',').map((origin) => origin.trim()).filter(Boolean),
+    ]),
+];

@@ -8,24 +8,24 @@ import {
     updateReporte
 } from "../../controllers/reporte/reporte.controller.js";
 import { getResumenReportes } from "../../controllers/reporte/reporte.controller.js";
-import authorize from "../../middlewares/auth.middleware.js";
+import authorize, { requireRole } from "../../middlewares/auth.middleware.js";
 
 const reporteRouter = new Router();
 
 // PÚBLICO: es lo que envía el formulario que abre el QR del bebedero.
 reporteRouter.post('/', createReporte);
 
-// PROTEGIDO: los reportes incluyen correo_reporte (datos de quien reporta).
-reporteRouter.get('/resumen', authorize, getResumenReportes); // antes de '/:id'
+// PROTEGIDO: lectura y cambios requieren ADMIN; los correos se devuelven enmascarados.
+reporteRouter.get('/resumen', authorize, requireRole('ADMIN'), getResumenReportes); // antes de '/:id'
 
-reporteRouter.get('/', authorize, getReportes);
+reporteRouter.get('/', authorize, requireRole('ADMIN'), getReportes);
 
-reporteRouter.get('/bebedero/:id', authorize, getReportesByBebedero);
+reporteRouter.get('/bebedero/:id', authorize, requireRole('ADMIN'), getReportesByBebedero);
 
-reporteRouter.get('/:id', authorize, getReporteById);
+reporteRouter.get('/:id', authorize, requireRole('ADMIN'), getReporteById);
 
-reporteRouter.put('/:id', authorize, updateReporte);
+reporteRouter.put('/:id', authorize, requireRole('ADMIN'), updateReporte);
 
-reporteRouter.delete('/:id', authorize, deleteReporte);
+reporteRouter.delete('/:id', authorize, requireRole('ADMIN'), deleteReporte);
 
 export default reporteRouter;
