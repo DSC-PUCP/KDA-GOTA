@@ -5,8 +5,12 @@ export const maskEmail = (email) => {
     return `${local[0]}***@${domain}`;
 };
 
-export const reporteParaLectura = (reporte) => ({
-    ...reporte,
-    correo_reporte: maskEmail(reporte.correo_reporte),
-    tiene_correo: Boolean(reporte.correo_reporte),
-});
+export const reporteParaLectura = (reporte) => {
+    const publicFields = { ...reporte };
+    delete publicFields.foto_key;
+    return {
+        ...publicFields,
+        correo_reporte: maskEmail(reporte.correo_reporte),
+        tiene_correo: Boolean(reporte.correo_reporte),
+    };
+};

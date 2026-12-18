@@ -16,8 +16,8 @@ bebederoRouter.get('/', getBebederos);
 
 bebederoRouter.get('/pabellon/:id', getBebederosByPabellon);
 
-// Los detalles y cambios de inventario requieren un administrador.
-bebederoRouter.get('/:id', authorize, requireRole('ADMIN'), getBebederoById);
+// La ficha de un bebedero es pública; su proyección omite correos y datos internos.
+bebederoRouter.get('/:id', getBebederoById);
 
 bebederoRouter.post('/', authorize, requireRole('ADMIN'), createBebedero);
 

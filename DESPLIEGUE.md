@@ -1,134 +1,115 @@
-# Despliegue de KDA GOTA (demo gratuita)
+# KDA Gota — configuración local y despliegue
 
-Guía para levantar la app **en local** y para **desplegar una demo sin costo**.
+Guía de ejecución para el backend actual. El corte documentado cubre solo bebederos (`RF-01` a `RF-07`) sobre SQLite. Baños, grifos de uso libre, análisis fisicoquímicos (`RF-08`), notificaciones (`RF-10`), datos abiertos (`RF-11`), PostgreSQL/PostGIS y servidores PUCP no forman parte de este despliegue.
 
-## Arquitectura elegida (y por qué)
+Para endpoints, payloads, errores y el checklist de frontend, consulta [`KDA_back/API_CONTRACT.md`](./KDA_back/API_CONTRACT.md) y [`KDA_back/README.md`](./KDA_back/README.md).
 
-El backend (Express) sirve **la API y el frontend estático desde el mismo origen**.
-Esto se decidió pensando primero en el despliegue gratuito:
+## Arquitectura actual
 
-- **Un solo servicio, una sola URL, cero CORS.** El plan gratuito de Render (u otros)
-  te da un web service. Si separaras front y back tendrías dos despliegues y CORS que
-  configurar. Sirviendo el front desde Express, todo vive en `https://tu-app.onrender.com`.
-- **Base de datos SQLite efímera → se siembra en cada arranque.** En los planes free el
-  disco se borra al reiniciar/dormir. Por eso `start:prod` corre `migrate deploy` + `seed`
-  **en cada boot**, y la demo siempre aparece con los 12 bebederos. El seed es idempotente
-  (si ya hay datos, no duplica).
-- **Prisma 7 genera cliente TypeScript.** Se ejecuta con `node --experimental-strip-types`
-  (Node ≥ 22.6), por eso el `engines` y el `.node-version` fijan Node 22.
+Express sirve API y frontend estático desde el mismo origen en el despliegue de demostración. La API consume bebederos desde SQLite; los archivos de fotos se guardan aparte en `STORAGE_DIR` (localmente `uploads`) y no en la base de datos. El stack requiere Node.js 22 (`>=22.6`), Express, Prisma 7 y SQLite.
 
-### Cómo se conectan front y back
+El backend entrega datos reales para `GET /api/v1/bebederos`, crea reportes públicos en estado de flujo `PENDIENTE`, sirve una ficha pública por `GET /api/v1/bebederos/:id` y resuelve las etiquetas QR así:
 
-- Los **bebederos** del mapa vienen EN VIVO de `GET /api/v1/bebederos`
-  ([api.js](KDA_front/api.js) traduce la forma del backend a la del mapa).
-- Las **demás categorías** (cafeterías, wifi, etc.) siguen desde `data/puntos.json`.
-- El **formulario de reporte** ([reporte.html](KDA_front/reporte.html)) hace un
-  `POST /api/v1/reportes` real con el `id` del bebedero.
-- Si el backend está caído, el mapa **sigue funcionando** con las capas estáticas.
+```text
+QR → ${APP_URL}/q/F10F54D0 → 302 → ${FRONTEND_URL}/bebederos/1?qr=1
+```
 
-### Panel de administración y autenticación
+`APP_URL` es el origen de la API incluido en la etiqueta; `FRONTEND_URL` es el destino de la redirección. Si `FRONTEND_URL` no se define, el backend usa `APP_URL` y, como último fallback, localhost. La ficha pública contiene estado actualizado, coordenadas, pabellón y campos permitidos de reportes activos; no incluye correo, observaciones privadas ni `foto_key`. Códigos inexistentes o revocados producen `404`.
 
-`/admin.html` es la vista de monitoreo del personal de mantenimiento: contadores,
-bebederos más reportados, filtros y cambio de estado de cada reporte.
+## Acceso y privacidad
 
-**La API dejó de ser abierta.** Antes cualquiera podía listar usuarios o borrar
-reportes con un `curl`; ahora [auth.middleware.js](KDA_back/src/middlewares/auth.middleware.js)
-verifica el JWT que ya emitía el login. Reparto actual:
-
-| Público (sin token) | Protegido (Bearer) |
+| Público, sin JWT | Protegido |
 |---|---|
-| `GET /api/v1/bebederos` (el mapa) | Todo `/api/v1/users` y `/api/v1/controles` |
-| `POST /api/v1/reportes` (el formulario del QR) | `GET/PUT/DELETE /api/v1/reportes` |
-| `GET /api/v1/codigos` y el SVG (imprimir etiquetas) | `GET /api/v1/bebederos/:id` (incluye reportes) |
-| `GET /q/:codigo` (el escaneo) | Escrituras de bebederos y códigos QR |
+| `GET /api/v1/health`, `GET /api/v1/bebederos`, `/api/v1/bebederos/pabellon/:id`, `/api/v1/bebederos/:id` | Gestión de bebederos: `POST`, `PUT`, `DELETE` bajo `/api/v1/bebederos` — requiere rol `ADMIN`. |
+| `POST /api/v1/reportes` | Lectura y gestión de reportes (`GET`, `PUT`, `DELETE`) — requiere rol `ADMIN`. |
+| `GET /q/:codigo`; lecturas `/api/v1/codigos`, incluido SVG | Creación, modificación, reasignación y revocación de códigos QR — requiere rol `ADMIN`. |
+| `POST /api/v1/auth/sign-in` | `POST /api/v1/auth/sign-up` requiere JWT, aunque no exige específicamente rol `ADMIN`. |
 
-Los reportes traen `correo_reporte`, por eso leerlos exige token aunque crearlos no.
+`correo_reporte` es opcional; nunca se devuelve en claro y en las lecturas administrativas se enmascara. No se almacenan DNI, IP ni coordenadas del dispositivo. Las fotos se re-encodean con `sharp` para eliminar metadatos EXIF/GPS; `foto_key` no se expone. Los códigos QR son identificadores cortos, no credenciales.
 
-**El registro público está cerrado**: `POST /auth/sign-up` ahora exige token, así que
-solo una cuenta existente puede crear otra. La primera la siembra el seed a partir de
-`ADMIN_EMAIL` / `ADMIN_PASSWORD`. Si no defines `ADMIN_PASSWORD` el seed no crea nada
-y no podrás entrar al panel — es a propósito: una contraseña por defecto sería una
-puerta trasera conocida en cada copia del proyecto. En Render va con `sync: false`
-para que la pidas al desplegar y no quede escrita en el repo.
+CORS aplica una allowlist: configura `CORS_ORIGINS` con orígenes completos separados por comas. En desarrollo se permiten además `http://localhost:5500` y `http://127.0.0.1:5500`. No se usa CORS abierto. Con `NODE_ENV=production`, `JWT_SECRET` es obligatorio.
 
-### Códigos QR de los bebederos
+## Variables de entorno
 
-Cada bebedero tiene una etiqueta QR pegada encima. El QR **no** contiene el id
-directo, sino un código opaco que el backend resuelve:
+`KDA_back/src/config/env.js` carga `.env.${NODE_ENV || 'development'}.local`. En `npm run dev`, si no se exporta `NODE_ENV`, el archivo es `KDA_back/.env.development.local`. **Revísalo antes de editarlo y no lo sobrescribas.** Si todavía no existe, crea una copia de `KDA_back/.env.example` con ese nombre y ajusta valores locales.
 
+`npm run start:prod` ejecuta, en orden, `prisma migrate deploy`, el seed y la aplicación; el script no asigna `NODE_ENV` por sí mismo. Render sí establece `NODE_ENV=production`; en ese servicio las variables de entorno se inyectan desde su panel/Blueprint. Prisma CLI carga `dotenv/config` (que puede leer `.env`) y `prisma.config.ts` carga además `.env.${NODE_ENV || 'development'}.local`. Mantén un solo `DATABASE_URL` coherente entre archivos/entorno, especialmente al ejecutar migraciones.
+
+Variables principales definidas en `KDA_back/.env.example`:
+
+| Variable | Propósito |
+|---|---|
+| `PORT`, `NODE_ENV` | Puerto y entorno de ejecución. |
+| `DATABASE_URL` | Archivo SQLite; para persistencia debe ubicarse dentro del volumen montado. |
+| `JWT_SECRET`, `JWT_EXPIRES_IN` | Firma y duración de tokens. |
+| `ADMIN_EMAIL`, `ADMIN_PASSWORD` | Cuenta inicial `ADMIN` creada por seed. Sin contraseña el seed no crea la cuenta nueva. |
+| `APP_URL` | URL absoluta pública de la API incluida en `/q/:codigo`. Debe ser accesible desde quien escanea. |
+| `FRONTEND_URL` | Origen de la página a la que redirige el QR. |
+| `CORS_ORIGINS` | Allowlist de orígenes frontend cross-origin. |
+| `QR_SALT` | Sal estable para derivar códigos cortos; no cambiar si hay etiquetas impresas. |
+| `STORAGE_PROVIDER`, `STORAGE_DIR` | Adaptador local y ruta física de archivos (defaults `local` y `uploads`). |
+| `STORAGE_PUBLIC_URL` | Prefijo público de fotos: `/uploads` mismo origen; URL absoluta cross-origin. |
+| `STORAGE_ADAPTER_MODULE` | Módulo implementador de storage externo si no se usa `local`. |
+
+Si frontend/API comparten origen, `/uploads` resuelve las fotos. Con frontend en `http://localhost:5500` y API en `http://localhost:3000`, configura en el entorno local:
+
+```dotenv
+FRONTEND_URL="http://localhost:5500"
+CORS_ORIGINS="http://localhost:5500"
+STORAGE_PUBLIC_URL="http://localhost:3000/uploads"
 ```
-QR → https://tu-app/q/F10F54D0 → 302 → /reporte.html?id=1&bebedero=…&estado=…
-```
 
-Esa indirección permite **revocar** una etiqueta concreta (`CodigoQR.activo = false`,
-que manda a `qr-invalido.html`) sin reimprimir las demás, y resuelve el estado del
-bebedero en cada escaneo en vez de dejarlo congelado en el papel.
+El origen `localhost:5500` ya está permitido en desarrollo; incluirlo explícitamente deja clara la configuración deseada. También está permitido `127.0.0.1:5500`. El nuevo frontend debe implementar la ruta `/bebederos/:id?qr=1`, enviar fotos con `multipart/form-data` usando el campo `foto` y resolver el `foto_url` devuelto.
 
-- **Los códigos son deterministas**: se derivan de `sha256(QR_SALT + bebedero_id)`
-  en [codigo-qr.js](KDA_back/src/utils/codigo-qr.js). Es imprescindible aquí: el seed
-  corre en **cada arranque** (ver abajo), y con códigos aleatorios cada reinicio de
-  Render invalidaría todas las etiquetas ya pegadas en el campus.
-- **`QR_SALT` debe ser fijo para siempre.** Si cambia, todos los QR impresos mueren.
-  Por eso en `render.yaml` va como `value:` y nunca como `generateValue: true`.
-- **`APP_URL` debe ser la URL pública absoluta.** Es lo que se codifica dentro del QR;
-  `localhost` no existe para el celular que escanea. Para probar con el móvil en local,
-  ponle la IP LAN de tu PC (ej. `http://192.168.1.10:3000`).
+## Arranque local
 
-Para imprimirlas: abre **`/etiquetas.html`** → botón *Imprimir* → salen 12 por hoja A4
-en papel adhesivo, con el nombre del pabellón en cada una para saber dónde va pegada.
-El SVG de una etiqueta suelta está en `GET /api/v1/codigos/:codigo/imagen.svg`.
-
-> Ojo con el plan free: quien escanee el sticker en el campus se come el cold start
-> de ~30–50 s si el servicio estaba dormido. Es el argumento más fuerte para mover el
-> backend a algo que no duerma si el QR pasa a uso real.
-
----
-
-## Correr en local
+Desde PowerShell o una terminal:
 
 ```bash
 cd KDA_back
-cp .env.example .env.development.local   # ajusta JWT_SECRET si quieres
-npm run setup                            # install + prisma generate + migrate + seed
-npm run dev                              # levanta en http://localhost:3000
+# Revisa .env.development.local; no lo sobrescribas si ya existe.
+npm run setup
+npm run dev
 ```
 
-Abre **http://localhost:3000** → ahí se sirve el mapa y consume la API.
+`npm run setup` instala dependencias, genera Prisma, ejecuta migraciones pendientes y el seed. Antes de ejecutarlo sobre una base existente, lee la advertencia de migraciones abajo: hay una migración histórica destructiva. Para una instalación nueva, usa `.env.development.local` con `DATABASE_URL="file:./dev.db"` y credenciales locales adecuadas.
 
-> Si prefieres abrir el front con Live Server (`:5500`), funciona igual: `config.js`
-> detecta el puerto y apunta al backend en `http://localhost:3000` (con CORS habilitado).
+La app queda en `http://localhost:3000`; Express también sirve `KDA_front` estático en el mismo origen. Para un frontend separado con Live Server, abre el origen frontend y usa los valores cross-origin indicados arriba.
 
----
+## Migraciones y SQLite
 
-## Desplegar la demo en Render (gratis)
+Migraciones relevantes:
 
-1. Sube el repo a GitHub.
-2. En [Render](https://render.com) → **New +** → **Blueprint**, selecciona el repo.
-   Render lee [`render.yaml`](render.yaml) y crea el servicio automáticamente.
-   - *(Alternativa manual:* New → Web Service → Root Directory `KDA_back`,
-     Build `npm install && npx prisma generate`, Start `npm run start:prod`.*)*
-3. Espera el deploy. Tu demo queda en `https://kda-gota.onrender.com` (o el nombre que asignes).
+- `20261217230000_user_role`: añade `User.role`, con default `USER`.
+- `20261218000000_reporte_foto`: agrega `Reporte.foto_url` y `Reporte.foto_key`.
+- `20261218010000_codigo_qr_codigo_unique`: añade índice único sobre `CodigoQR.codigo`.
+- `20261117000000_bebedero_codigo`: migración histórica que ejecuta `DELETE` sobre `ControlCalidad`, `Reporte`, `CodigoQR`, `Bebedero` y `Pabellon`.
 
-**Ten en cuenta (plan free):**
-- El servicio **duerme tras ~15 min** de inactividad → el primer request tras dormir
-  tarda ~30–50 s (cold start).
-- Los datos escritos durante la demo (nuevos reportes) **se pierden** al dormir, porque
-  la BD se re-siembra en cada arranque. Es lo esperado para una demo sin costo.
+La migración histórica **no se debe editar ni aplicar a ciegas** sobre una base que tenga datos que conservar. Antes de cualquier `migrate deploy`, comprueba `npx prisma migrate status`, localiza la BD exacta de `DATABASE_URL` y realiza/verifica un backup. Si `20261117000000_bebedero_codigo` está pendiente, detén el despliegue y resuelve el plan de datos antes de aplicar.
 
-### Otras plataformas gratis
-- **Fly.io**: soporta un *volume* persistente para que SQLite no se borre (requiere Docker
-  y tarjeta, sin cobro dentro del free allowance).
-- **Railway**: similar, con créditos gratuitos limitados.
+La migración de unicidad QR no elimina duplicados: si existen, SQLite rechaza el índice y conserva las filas. Ejecuta este preflight y resuelve resultados explícitamente antes de desplegar:
 
----
+```sql
+SELECT codigo, COUNT(*) AS cantidad
+FROM "CodigoQR"
+GROUP BY codigo
+HAVING COUNT(*) > 1;
+```
 
-## Alternativa: front y back separados
+El seed omite crear bebederos si la tabla ya contiene alguno; para bebederos activos crea los códigos QR que falten y no borra reportes como parte de su ejecución normal.
 
-Si algún día quieres el front siempre encendido (sin cold start):
+## Render: demo efímera frente a despliegue persistente
 
-- **Front** en Netlify/Vercel (estático, gratis, siempre activo). En `KDA_front/config.js`
-  fija `API_BASE` a la URL pública del backend.
-- **Back** en Render. El `cors()` ya está habilitado, así que aceptará las peticiones.
+El [`render.yaml`](./render.yaml) actual configura una demo gratuita con SQLite en `file:./dev.db`, sin disco persistente. El plan free no garantiza que SQLite o `STORAGE_DIR` sobrevivan reinicios, redeploys o ciclos del servicio; los nuevos reportes y fotos pueden perderse. El `startCommand` ejecuta `npm run start:prod`, por lo tanto también aplica migraciones pendientes. Revisa las advertencias anteriores antes de activar auto-deploy.
 
-Es más rápido para el usuario pero implica **dos despliegues y dos URLs**. Para una demo
-puntual, el servicio único de arriba es más simple.
+El Blueprint configura `NODE_ENV=production`, `JWT_SECRET` generado, `APP_URL` y `QR_SALT`; no configura `FRONTEND_URL`, `CORS_ORIGINS` ni `STORAGE_*`. En ese despliegue de mismo origen, `FRONTEND_URL` cae a `APP_URL` y el storage local cae a `uploads` con `STORAGE_PUBLIC_URL=/uploads`. `ADMIN_PASSWORD` se solicita a través de `sync: false`.
+
+Para persistencia/producción:
+
+1. Monta un volumen persistente y configura `DATABASE_URL` hacia el archivo SQLite ubicado dentro del volumen.
+2. Persiste también `STORAGE_DIR`, o utiliza un adaptador externo mediante `STORAGE_PROVIDER` y `STORAGE_ADAPTER_MODULE` con credenciales, retención y URL pública configuradas.
+3. Configura explícitamente `FRONTEND_URL` si el frontend está separado y `CORS_ORIGINS` con sus orígenes exactos.
+4. Mantén `JWT_SECRET` secreto y estable, `QR_SALT` estable y respalda/verifica SQLite antes de migrar.
+5. Revisa los avisos/dependencias de `npm audit`; no se asume que una instalación pase una auditoría de seguridad por el hecho de desplegar.
+
+No ejecutar `cors()` abierto ni aceptar orígenes indiscriminadamente. Para revisar el contrato exacto de integración, consulta [`KDA_back/API_CONTRACT.md`](./KDA_back/API_CONTRACT.md).

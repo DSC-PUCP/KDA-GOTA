@@ -9,11 +9,12 @@ import {
 } from "../../controllers/reporte/reporte.controller.js";
 import { getResumenReportes } from "../../controllers/reporte/reporte.controller.js";
 import authorize, { requireRole } from "../../middlewares/auth.middleware.js";
+import { parseReporteUpload } from "../../middlewares/reporte-upload.middleware.js";
 
 const reporteRouter = new Router();
 
 // PÚBLICO: es lo que envía el formulario que abre el QR del bebedero.
-reporteRouter.post('/', createReporte);
+reporteRouter.post('/', parseReporteUpload, createReporte);
 
 // PROTEGIDO: lectura y cambios requieren ADMIN; los correos se devuelven enmascarados.
 reporteRouter.get('/resumen', authorize, requireRole('ADMIN'), getResumenReportes); // antes de '/:id'

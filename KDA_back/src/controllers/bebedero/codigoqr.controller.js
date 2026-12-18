@@ -1,13 +1,40 @@
 import QRCode from "qrcode";
 
 import client from "../../database/sqlite.js";
-import { urlDeCodigo } from "../../utils/codigo-qr.js";
+import { FRONTEND_URL } from "../../config/env.js";
+import { codigoDeBebedero, urlDeCodigo } from "../../utils/codigo-qr.js";
 
-const parseId = (id) => Number.parseInt(id, 10);
+const parseId = (id) => {
+    if (typeof id !== "number" && typeof id !== "string") return null;
+    const text = String(id).trim();
+    if (!/^[1-9]\d*$/.test(text)) return null;
+    const parsed = Number(text);
+    return Number.isSafeInteger(parsed) ? parsed : null;
+};
+
+const badRequest = (message) => {
+    const error = new Error(message);
+    error.statusCode = 400;
+    return error;
+};
+
+const normalizeShortCode = (value) => {
+    if (value === undefined) return undefined;
+    if (typeof value !== "string" || !/^[A-Fa-f0-9]{8}$/.test(value)) {
+        throw badRequest("codigo must be an 8-character hexadecimal identifier, not a URL");
+    }
+    return value.toUpperCase();
+};
 
 const notFound = () => {
     const error = new Error("Codigo QR not found");
     error.statusCode = 404;
+    return error;
+};
+
+const conflict = (message) => {
+    const error = new Error(message);
+    error.statusCode = 409;
     return error;
 };
 
@@ -37,8 +64,10 @@ export const getCodigos = async (req, res, next) => {
 
 export const getCodigoById = async (req, res, next) => {
     try {
+        const id = parseId(req.params.id);
+        if (id === null) throw badRequest("id must be a positive integer");
         const codigo = await client.codigoQR.findFirst({
-            where: { id: parseId(req.params.id), activo: true },
+            where: { id, activo: true },
             include: { bebedero: true },
         });
 
@@ -52,10 +81,23 @@ export const getCodigoById = async (req, res, next) => {
 
 export const createCodigo = async (req, res, next) => {
     try {
-        const { codigo, bebedero_id } = req.body;
+        const bebederoId = parseId(req.body?.bebedero_id);
+        if (bebederoId === null) throw badRequest("bebedero_id must be a positive integer");
+        const bebedero = await client.bebedero.findFirst({
+            where: { id: bebederoId, activo: true },
+            select: { id: true },
+        });
+        if (!bebedero) throw notFound();
+
+        const codigo = normalizeShortCode(req.body.codigo) || codigoDeBebedero(bebederoId);
+        const duplicate = await client.codigoQR.findFirst({
+            where: { codigo },
+            select: { id: true },
+        });
+        if (duplicate) throw conflict("QR code already exists");
 
         const nuevoCodigo = await client.codigoQR.create({
-            data: { codigo, bebedero_id: parseId(bebedero_id) },
+            data: { codigo, bebedero_id: bebederoId },
         });
 
         res.status(201).json({ success: true, data: nuevoCodigo });
@@ -67,17 +109,29 @@ export const createCodigo = async (req, res, next) => {
 export const updateCodigo = async (req, res, next) => {
     try {
         const id = parseId(req.params.id);
+        if (id === null) throw badRequest("id must be a positive integer");
         const { codigo, bebedero_id, activo } = req.body;
 
         const exists = await client.codigoQR.findFirst({ where: { id, activo: true } });
         if (!exists) throw notFound();
+        const bebederoId = bebedero_id === undefined ? undefined : parseId(bebedero_id);
+        if (bebedero_id !== undefined && bebederoId === null) {
+            throw badRequest("bebedero_id must be a positive integer");
+        }
+        if (bebederoId !== undefined) {
+            const bebedero = await client.bebedero.findFirst({
+                where: { id: bebederoId, activo: true },
+                select: { id: true },
+            });
+            if (!bebedero) throw notFound();
+        }
 
         const codigoActualizado = await client.codigoQR.update({
             where: { id },
             data: {
-                codigo,
+                codigo: normalizeShortCode(codigo),
                 activo,
-                bebedero_id: bebedero_id === undefined ? undefined : parseId(bebedero_id),
+                bebedero_id: bebederoId,
             },
         });
 
@@ -90,13 +144,14 @@ export const updateCodigo = async (req, res, next) => {
 export const deleteCodigo = async (req, res, next) => {
     try {
         const id = parseId(req.params.id);
+        if (id === null) throw badRequest("id must be a positive integer");
 
         const exists = await client.codigoQR.findFirst({ where: { id, activo: true } });
         if (!exists) throw notFound();
 
         await client.codigoQR.update({
             where: { id },
-            data: { activo: false, deleted_at: new Date(), deleted_by: req.body.deleted_by },
+            data: { activo: false, deleted_at: new Date(), deleted_by: req.user.id },
         });
 
         res.status(200).json({ success: true, message: "Codigo QR deleted successfully" });
@@ -105,26 +160,18 @@ export const deleteCodigo = async (req, res, next) => {
     }
 };
 
-// Destino del QR físico: alguien escanea el sticker del bebedero y cae aquí.
-// Redirige al formulario ya identificado, con los mismos query params que usa el
-// mapa, así el formulario no necesita saber nada de códigos QR.
+// Resolve the current bebedero at scan time; the short code never stores a frontend URL.
 export const resolverCodigo = async (req, res, next) => {
     try {
         const registro = await buscarPorCodigo(req.params.codigo);
 
-        // Sticker retirado, dañado o inventado: página explicativa, no un JSON de error.
-        if (!registro || !registro.bebedero.activo) return res.redirect("/qr-invalido.html");
+        if (!registro || !registro.bebedero.activo) {
+            return res.status(404).json({ success: false, error: "QR code not found or revoked" });
+        }
 
-        const { bebedero } = registro;
-        const nombre = bebedero.pabellon?.nombre || `Bebedero #${bebedero.id}`;
-        const query = new URLSearchParams({
-            id: String(bebedero.id),
-            bebedero: `${nombre} (${bebedero.codigo})`,
-            estado: bebedero.estado,
-        });
-
-        // El estado se resuelve en cada escaneo, no queda congelado en el papel.
-        res.redirect(`/reporte.html?${query.toString()}`);
+        const destination = new URL(`/bebederos/${registro.bebedero.id}`, `${FRONTEND_URL}/`);
+        destination.searchParams.set("qr", "1");
+        return res.redirect(302, destination.toString());
     } catch (error) {
         next(error);
     }
@@ -135,7 +182,7 @@ export const resolverCodigo = async (req, res, next) => {
 export const getImagenCodigo = async (req, res, next) => {
     try {
         const registro = await buscarPorCodigo(req.params.codigo);
-        if (!registro) throw notFound();
+        if (!registro || !registro.bebedero.activo) throw notFound();
 
         const svg = await QRCode.toString(urlDeCodigo(registro.codigo), {
             type: "svg",
@@ -155,8 +202,10 @@ export const getImagenCodigo = async (req, res, next) => {
 
 export const getCodigoByBebedero = async (req, res, next) => {
     try {
+        const bebederoId = parseId(req.params.id);
+        if (bebederoId === null) throw badRequest("id must be a positive integer");
         const codigo = await client.codigoQR.findFirst({
-            where: { bebedero_id: parseId(req.params.id), activo: true },
+            where: { bebedero_id: bebederoId, activo: true },
             include: { bebedero: true },
         });
 

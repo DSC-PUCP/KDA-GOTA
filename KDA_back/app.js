@@ -19,6 +19,7 @@ import userRouter from "./src/routes/usuario.rutas/user.routes.js";
 
 import { connectToDatabase } from "./src/database/sqlite.js";
 import errorMiddleware from "./src/middlewares/error.middleware.js";
+import { isLocalImageStorage, localImageStorageDirectory } from "./src/storage/image-storage.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 // El frontend estático vive en el proyecto hermano KDA_front
@@ -39,6 +40,13 @@ app.use(cors({
 }));
 app.use(express.json());
 app.use(express.urlencoded({ extended: false })); // process in simple format
+if (isLocalImageStorage) {
+    app.use('/uploads', express.static(localImageStorageDirectory, {
+        index: false,
+        immutable: true,
+        maxAge: '1y',
+    }));
+}
 
 app.use('/api/v1/auth', authRouter); // direccionar las rutas
 app.use('/api/v1/users', userRouter); // direccionar las rutas

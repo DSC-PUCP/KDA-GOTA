@@ -1,5 +1,4 @@
 import client from "../../database/sqlite.js";
-import { reporteParaLectura } from "../../utils/reporte-privacidad.js";
 
 const parseId = (id) => {
     if (typeof id !== "number" && typeof id !== "string") return null;
@@ -37,6 +36,22 @@ const normalizeState = (value) => {
     return canonical;
 };
 
+const normalizeStoredState = (value) => {
+    if (typeof value === "string") {
+        const canonical = BEBEDERO_STATES.get(value.trim().toUpperCase());
+        if (canonical) return canonical;
+    }
+
+    const error = new Error("Stored bebedero has an invalid estado");
+    error.statusCode = 500;
+    throw error;
+};
+
+const normalizeReadBebedero = (bebedero) => ({
+    ...bebedero,
+    estado: normalizeStoredState(bebedero.estado),
+});
+
 const coordinate = (value, field, min, max, required = false) => {
     if (value === undefined && !required) return undefined;
     const number = typeof value === "number" ? value : (typeof value === "string" && value.trim() ? Number(value) : NaN);
@@ -61,7 +76,7 @@ export const getBebederos = async (req, res, next) => {
             orderBy: { id: "asc" },
         });
 
-        res.status(200).json({ success: true, data: bebederos });
+        res.status(200).json({ success: true, data: bebederos.map(normalizeReadBebedero) });
     } catch (error) {
         next(error);
     }
@@ -73,15 +88,31 @@ export const getBebederoById = async (req, res, next) => {
         if (id === null) throw badRequest("id must be a positive integer");
         const bebedero = await client.bebedero.findFirst({
             where: { id, activo: true },
-            include: { pabellon: true, codigos_qr: true, reportes: true, controles: true },
+            select: {
+                id: true,
+                codigo: true,
+                latitud: true,
+                longitud: true,
+                estado: true,
+                pabellon: { select: { id: true, nombre: true, abreviation: true } },
+                reportes: {
+                    where: { activo: true },
+                    select: {
+                        id: true,
+                        tipo: true,
+                        estado: true,
+                        fecha_revision: true,
+                        foto_url: true,
+                        createdAt: true,
+                    },
+                    orderBy: { createdAt: "desc" },
+                },
+            },
         });
 
         if (!bebedero) throw notFound();
 
-        res.status(200).json({
-            success: true,
-            data: { ...bebedero, reportes: bebedero.reportes.map(reporteParaLectura) },
-        });
+        res.status(200).json({ success: true, data: normalizeReadBebedero(bebedero) });
     } catch (error) {
         next(error);
     }
@@ -180,7 +211,7 @@ export const getBebederosByPabellon = async (req, res, next) => {
             orderBy: { id: "asc" },
         });
 
-        res.status(200).json({ success: true, data: bebederos });
+        res.status(200).json({ success: true, data: bebederos.map(normalizeReadBebedero) });
     } catch (error) {
         next(error);
     }

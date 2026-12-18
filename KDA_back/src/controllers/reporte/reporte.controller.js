@@ -1,4 +1,8 @@
 import client from "../../database/sqlite.js";
+import { randomUUID } from "node:crypto";
+import sharp from "sharp";
+
+import { deleteImage, storeImage } from "../../storage/image-storage.js";
 import { reporteParaLectura } from "../../utils/reporte-privacidad.js";
 
 const parsePositiveId = (value) => {
@@ -218,6 +222,7 @@ export const getReporteById = async (req, res, next) => {
 };
 
 export const createReporte = async (req, res, next) => {
+    let savedImage;
     try {
         if (!req.body || typeof req.body !== "object" || Array.isArray(req.body)) {
             throw badRequest("Request body must be a JSON object");
@@ -232,6 +237,38 @@ export const createReporte = async (req, res, next) => {
         const problem = normalizeProblem(estado);
         const bebederoId = await requireExistingBebedero(bebedero_id);
 
+        if (req.file) {
+            const formatsByMime = {
+                "image/jpeg": { format: "jpeg", extension: "jpg" },
+                "image/png": { format: "png", extension: "png" },
+                "image/webp": { format: "webp", extension: "webp" },
+            };
+            const imageFormat = formatsByMime[req.file.mimetype];
+            let sanitizedBuffer;
+            try {
+                const image = sharp(req.file.buffer, { failOn: "error" });
+                const metadata = await image.metadata();
+                if (!imageFormat || metadata.format !== imageFormat.format) {
+                    throw badRequest("foto contents do not match its image MIME type");
+                }
+                // Re-encoding strips EXIF metadata, including GPS coordinates.
+                sanitizedBuffer = await image.rotate().toFormat(imageFormat.format).toBuffer();
+            } catch (error) {
+                if (error.statusCode === 400) throw error;
+                throw badRequest("foto must contain a valid JPEG, PNG or WebP image");
+            }
+
+            const key = `${randomUUID()}.${imageFormat.extension}`;
+            savedImage = {
+                key,
+                ...(await storeImage({
+                    key,
+                    buffer: sanitizedBuffer,
+                    contentType: req.file.mimetype,
+                })),
+            };
+        }
+
         const reporte = await client.reporte.create({
             data: {
                 tipo: workflowState,
@@ -239,6 +276,8 @@ export const createReporte = async (req, res, next) => {
                 fecha_revision: parseDate(fecha_revision),
                 observacion: normalizeObservation(observacion),
                 correo_reporte: normalizeEmail(correo_reporte),
+                foto_url: savedImage?.url,
+                foto_key: savedImage?.key,
                 bebedero_id: bebederoId,
             },
         });
@@ -253,9 +292,17 @@ export const createReporte = async (req, res, next) => {
                 fecha_revision: savedDate,
                 bebedero_id: savedBebederoId,
                 createdAt,
+                ...(reporte.foto_url ? { foto_url: reporte.foto_url } : {}),
             },
         });
     } catch (error) {
+        if (savedImage) {
+            try {
+                await deleteImage(savedImage.key);
+            } catch (cleanupError) {
+                console.error("Could not remove an orphaned report image", cleanupError);
+            }
+        }
         next(error);
     }
 };

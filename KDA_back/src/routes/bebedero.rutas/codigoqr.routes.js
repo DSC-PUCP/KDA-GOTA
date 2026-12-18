@@ -8,7 +8,7 @@ import {
     getImagenCodigo,
     updateCodigo
 } from "../../controllers/bebedero/codigoqr.controller.js";
-import authorize from "../../middlewares/auth.middleware.js";
+import authorize, { requireRole } from "../../middlewares/auth.middleware.js";
 
 const codigoRouter = new Router();
 
@@ -24,10 +24,10 @@ codigoRouter.get('/:codigo/imagen.svg', getImagenCodigo);
 codigoRouter.get('/:id', getCodigoById);
 
 // Crear, reasignar o revocar una etiqueta sí es administrativo.
-codigoRouter.post('/', authorize, createCodigo);
+codigoRouter.post('/', authorize, requireRole('ADMIN'), createCodigo);
 
-codigoRouter.put('/:id', authorize, updateCodigo);
+codigoRouter.put('/:id', authorize, requireRole('ADMIN'), updateCodigo);
 
-codigoRouter.delete('/:id', authorize, deleteCodigo);
+codigoRouter.delete('/:id', authorize, requireRole('ADMIN'), deleteCodigo);
 
 export default codigoRouter;
