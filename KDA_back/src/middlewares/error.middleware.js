@@ -1,10 +1,17 @@
 const getPrismaError = (err) => {
     switch (err.code) {
-        case "P2002":
+        case "P2002": {
+            const target = err.meta?.target;
+            const fields = Array.isArray(target)
+                ? target.join(", ")
+                : typeof target === "string"
+                    ? target
+                    : "unique field";
             return {
                 statusCode: 409,
-                message: `Duplicate value for field: ${err.meta?.target?.join(", ") || "unique field"}`,
+                message: `Duplicate value for field: ${fields}`,
             };
+        }
         case "P2003":
             return {
                 statusCode: 400,
@@ -41,6 +48,15 @@ const getClientError = (err) => {
 const errorMiddleware = (err, req, res, next) => {
     try {
         console.error(err);
+
+        if (err.name === "MulterError") {
+            const message = err.code === "LIMIT_FILE_SIZE"
+                ? "foto must not exceed 5 MB"
+                : err.code === "LIMIT_UNEXPECTED_FILE"
+                    ? "Only one file field named foto is allowed"
+                    : "Invalid multipart/form-data request";
+            return res.status(400).json({ success: false, error: message });
+        }
 
         const prismaError = getPrismaError(err);
         const clientError = getClientError(err);

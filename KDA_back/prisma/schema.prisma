@@ -63,7 +63,7 @@ model Bebedero {
 
 model CodigoQR {
   id            Int        @id @default(autoincrement())
-  codigo        String
+  codigo        String     @unique
   activo        Boolean    @default(true)
 
   // Relaciones
@@ -84,7 +84,9 @@ model Reporte {
   fecha_revision   DateTime
   observacion      String?    // El '?' lo hace opcional
   correo_reporte   String?
-  activo           Boolean    @default(true)
+  foto_url         String?
+  foto_key         String?
+  activo           Boolean   @default(true)
 
   // Relaciones
   bebedero_id      Int
