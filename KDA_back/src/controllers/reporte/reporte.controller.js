@@ -34,7 +34,7 @@ const normalizeKey = (value) => value
     .replace(/[\s/-]+/g, "_")
     .replace(/[^A-Z0-9_]/g, "");
 
-const normalizeFlowState = (value) => {
+export const normalizeFlowState = (value) => {
     if (typeof value !== "string") throw badRequest("tipo must be a valid report workflow state");
     const key = normalizeKey(value);
     const canonical = key === "EN_REVISION" ? "REVISION" : key;
@@ -61,7 +61,7 @@ const PROBLEM_ALIASES = new Map([
     ["OTRO", "OTRO"],
 ]);
 
-const normalizeProblem = (value) => {
+export const normalizeProblem = (value) => {
     if (typeof value !== "string") throw badRequest("estado must be a valid problem category");
     const canonical = PROBLEM_ALIASES.get(normalizeKey(value));
     if (!canonical) {

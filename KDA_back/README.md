@@ -2,7 +2,7 @@
 
 API REST de KDA Gota para la gestión de bebederos de GEMRA PUCP.
 
-> **Alcance de este corte:** solo bebederos (`RF-01` a `RF-07`) y SQLite. Quedan fuera baños, grifos de uso libre, análisis fisicoquímicos (`RF-08`), notificaciones (`RF-10`), datos abiertos (`RF-11`), la futura migración a PostgreSQL/PostGIS y el despliegue en servidores PUCP.
+> **Alcance de este corte:** bebederos (`RF-01` a `RF-07`) y un resumen agregado público para datos abiertos (`RF-11`) sobre SQLite. El resumen no incluye mediciones fisicoquímicas; el análisis completo de calidad de agua (`RF-08`), baños, grifos de uso libre, notificaciones (`RF-10`), la futura migración a PostgreSQL/PostGIS y el despliegue en servidores PUCP quedan fuera.
 
 ## Requisitos RF-01 a RF-07
 
@@ -15,6 +15,7 @@ API REST de KDA Gota para la gestión de bebederos de GEMRA PUCP.
 | RF-05 | Implementado | Un archivo opcional `foto` por reporte; JPEG/PNG/WebP, máximo 5 MiB, contenido validado y EXIF eliminado por `sharp`. La imagen va a storage, no a SQLite. |
 | RF-06 | Implementado | El reporte se asocia a `bebedero_id` entero positivo existente; no persiste coordenadas del dispositivo, DNI ni IP. |
 | RF-07 | Implementado | QR corto único; `/q/:codigo` redirige a la ficha pública, y el alta/reasignación/revocación de códigos requiere `ADMIN`. |
+| RF-11 (resumen MVP) | Agregación básica | `GET /api/v1/datos-abiertos/resumen` ofrece conteos/series agregadas y filtros opcionales por fecha; no hay mediciones fisicoquímicas (`RF-08`). |
 
 El contrato detallado, incluidos alias y ejemplos de payload/respuesta, está en [`API_CONTRACT.md`](./API_CONTRACT.md).
 
@@ -35,6 +36,8 @@ El contrato detallado, incluidos alias y ejemplos de payload/respuesta, está en
 | `POST /api/v1/reportes` | Público | Crear reporte pendiente, con JSON o foto opcional. |
 | `GET /q/:codigo` | Público | Redirigir al frontend: `/bebederos/:id?qr=1`. |
 | `GET /api/v1/codigos`, `GET /api/v1/codigos/:codigo/imagen.svg` | Público | Consultar etiquetas e imagen SVG QR. |
+| `GET /api/v1/datos-abiertos/resumen` | Público | Resumen agregado seguro con filtros `desde`/`hasta`. |
+| `GET /api/v1/datos-abiertos/resumen.csv` | Público | Exportación CSV de las mismas agregaciones y filtros. |
 | `POST /api/v1/auth/sign-in` | Público | Obtener JWT para iniciar sesión. |
 | `PUT`/`POST`/`DELETE /api/v1/bebederos...` | `ADMIN` | Crear, actualizar o desactivar bebederos. |
 | `POST`/`PUT`/`DELETE /api/v1/codigos...` | `ADMIN` | Crear, reasignar, actualizar o revocar códigos QR. |
@@ -51,6 +54,14 @@ Las rutas de administración exigen Bearer JWT y `User.role = ADMIN`; un usuario
 - Los códigos QR son identificadores públicos cortos, no tokens ni credenciales. Su unicidad está respaldada por un índice SQLite; los duplicados devuelven `409`.
 - CORS usa allowlist: configura `CORS_ORIGINS` con orígenes completos separados por comas. En desarrollo también se admiten `http://localhost:5500` y `http://127.0.0.1:5500`.
 - En `NODE_ENV=production`, el servidor no arranca sin `JWT_SECRET`. El registro público está cerrado.
+
+## Datos abiertos — RF-11 (resumen MVP)
+
+El endpoint público `GET /api/v1/datos-abiertos/resumen` recibe filtros opcionales `desde` y `hasta` (`YYYY-MM-DD` o ISO datetime) y devuelve conteos, agrupaciones mensuales UTC y un top de cinco bebederos. Las fechas filtran reportes; el conteo del inventario de bebederos siempre representa los bebederos activos actuales. Categorías y estados de flujo usan la misma normalización que los reportes, y las claves principales se devuelven incluso cuando su conteo es cero.
+
+La respuesta contiene `bebederos_por_estado`, `reportes_por_categoria`, `reportes_por_flujo`, `serie_temporal`, `top_bebederos` y `meta` (`alcance: "bebederos_mvp"`, `calidad_fisicoquimica_disponible: false`, `generado_en`). Solo se exponen identificador/código visible y conteos agregados; no se devuelven observaciones, correos, fotos ni claves de storage. `GET /api/v1/datos-abiertos/resumen.csv` exporta los mismos datos, con celdas escapadas y mitigación de fórmulas CSV. Los formatos inválidos o rangos de fecha invertidos responden `400`.
+
+El ejemplo completo de JSON y el contrato de filtros están en [`API_CONTRACT.md`](./API_CONTRACT.md).
 
 ## Arranque local
 
