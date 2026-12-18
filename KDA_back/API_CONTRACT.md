@@ -22,6 +22,8 @@ Los endpoints protegidos usan `Authorization: Bearer <JWT>`. Un token válido de
 | Método y ruta | Acceso | Entrada | Respuesta de éxito | Errores HTTP relevantes |
 |---|---|---|---|---|
 | `GET /api/v1/health` | Público | Sin cuerpo | `200` `{ "success": true, "status": "ok" }` | — |
+| `GET /api/v1/datos-abiertos/resumen` | Público | Query opcional `desde`, `hasta` (`YYYY-MM-DD` o ISO datetime) | `200` `{ "success": true, "data": { ... } }`; detalle abajo. | `400` fecha inválida, repetida/no escalar o rango invertido. |
+| `GET /api/v1/datos-abiertos/resumen.csv` | Público | Mismos filtros | `200`, `Content-Type: text/csv; charset=utf-8`; CSV agregado con BOM UTF-8. | `400` fecha inválida, repetida/no escalar o rango invertido. |
 | `GET /api/v1/bebederos` | Público | Sin cuerpo | `200` `{ "success": true, "data": [ ... ] }` | `500` si la BD contiene estado operativo inválido. |
 | `GET /api/v1/bebederos/pabellon/:id` | Público | `id` positivo | `200` `{ "success": true, "data": [ ... ] }` | `400` ID inválido; `500` estado persistido inválido. |
 | `GET /api/v1/bebederos/:id` | Público | `id` positivo | `200` ficha pública `{ "success": true, "data": { ... } }` | `400` ID inválido; `404` bebedero inexistente/inactivo; `500` estado persistido inválido. |
@@ -48,6 +50,54 @@ Los endpoints protegidos usan `Authorization: Bearer <JWT>`. Un token válido de
 | `DELETE /api/v1/reportes/:id` | `ADMIN` | JSON con `{ "deleted_by": 1 }` | `200` `{ "success": true, "message": "Reporte deleted successfully" }` (desactivación lógica) | `400` ID inválido; `401`/`403`; `404` reporte inexistente/inactivo. |
 
 Los errores de validación suelen tener cuerpo `{ "success": false, "error": "..." }`. El middleware convierte Prisma `P2002` a `409`, `P2003` a `400` y `P2025` a `404`. Los estados HTTP indicados corresponden a errores explícitos de las rutas/controladores; otros errores internos pueden responder `500`.
+
+## Resumen público de datos abiertos — RF-11 (bebederos MVP)
+
+`GET /api/v1/datos-abiertos/resumen` agrega conteos exclusivamente de bebederos y reportes activos asociados a bebederos activos. No devuelve filas de reportes ni campos personales, y no incluye ni implica mediciones fisicoquímicas. Sus filtros afectan grupos de reportes, serie y ranking; `bebederos_por_estado` describe todo el inventario activo actual, independientemente de las fechas.
+
+`desde` y `hasta` son opcionales, aceptan fecha `YYYY-MM-DD` (día UTC completo, inclusivo) o fecha/hora ISO parseable. Para fechas con hora se aplica el instante indicado, incluidos los offsets de zona que incluya el valor. Se rechazan valores repetidos/no escalares, fechas imposibles, formatos no aceptados y `desde > hasta` con `400`. Los filtros se aplican a `Reporte.createdAt`, no a `fecha_revision`.
+
+Ejemplo de respuesta (los conteos dependen de la base):
+
+```json
+{
+  "success": true,
+  "data": {
+    "bebederos_por_estado": [
+      { "estado": "ACTIVO", "total": 12 },
+      { "estado": "MANTENIMIENTO", "total": 2 },
+      { "estado": "FUERA DE SERVICIO", "total": 1 }
+    ],
+    "reportes_por_categoria": [
+      { "categoria": "FUGA", "total": 3 },
+      { "categoria": "AGUA_TURBIA", "total": 1 },
+      { "categoria": "MAL_OLOR", "total": 0 },
+      { "categoria": "MAL_SABOR", "total": 0 },
+      { "categoria": "FUERA_DE_SERVICIO", "total": 2 }
+    ],
+    "reportes_por_flujo": [
+      { "flujo": "PENDIENTE", "total": 4 },
+      { "flujo": "REVISION", "total": 1 },
+      { "flujo": "RESUELTO", "total": 1 }
+    ],
+    "serie_temporal": [
+      { "mes": "2026-12", "total": 6 }
+    ],
+    "top_bebederos": [
+      { "id": 1, "codigo": "BEB-GYM-01", "total_reportes": 3 }
+    ],
+    "meta": {
+      "alcance": "bebederos_mvp",
+      "calidad_fisicoquimica_disponible": false,
+      "generado_en": "2026-12-18T12:00:00.000Z"
+    }
+  }
+}
+```
+
+Los cinco grupos de categoría y los tres flujos se devuelven con total cero cuando no hay registros. Categorías/estados de flujo heredados se pasan por los mismos normalizadores del contrato de reportes y se acumulan en el valor canónico; categorías históricas válidas que no están en las cinco solicitadas y valores no reconocidos no se incluyen en esos grupos. El estado operativo se normaliza al leer; un valor de bebedero fuera del catálogo provoca `500`, no se convierte en `ACTIVO`. La serie agrupa reportes por mes UTC de `createdAt`. `top_bebederos` se limita a cinco y contiene solo `id`, `codigo` visible y `total_reportes`.
+
+La exportación `GET /api/v1/datos-abiertos/resumen.csv` entrega esas mismas agregaciones en filas `seccion,clave,total`, incluyendo los filtros aplicados. El valor de `clave` es el estado/categoría/flujo/mes o código del bebedero según `seccion`; `total` es el conteo correspondiente. Las celdas se entrecomillan/escapan y valores textuales que pudieran interpretarse como fórmulas (prefijo `=`, `+`, `-` o `@`, incluso después de espacios) se prefijan con apóstrofo para mitigar CSV injection. Ambas rutas son públicas y no requieren JWT.
 
 ## Lectura de bebederos — RF-01
 

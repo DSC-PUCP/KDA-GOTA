@@ -36,7 +36,7 @@ const normalizeState = (value) => {
     return canonical;
 };
 
-const normalizeStoredState = (value) => {
+export const normalizeStoredState = (value) => {
     if (typeof value === "string") {
         const canonical = BEBEDERO_STATES.get(value.trim().toUpperCase());
         if (canonical) return canonical;

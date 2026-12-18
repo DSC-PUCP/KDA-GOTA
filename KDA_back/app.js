@@ -16,6 +16,7 @@ import reporteRouter from "./src/routes/reporte.rutas/reporte.routes.js";
 
 import authRouter from "./src/routes/usuario.rutas/auth.routes.js";
 import userRouter from "./src/routes/usuario.rutas/user.routes.js";
+import datosAbiertosRouter from "./src/routes/datos-abiertos.routes.js";
 
 import { connectToDatabase } from "./src/database/sqlite.js";
 import errorMiddleware from "./src/middlewares/error.middleware.js";
@@ -55,6 +56,7 @@ app.use('/api/v1/controles', controlcalidadRouter); // direccionar las rutas
 app.use('/api/v1/pabellones', pabellonRouter); // direccionar las rutas
 app.use('/api/v1/codigos', codigoRouter); // direccionar las rutas
 app.use('/api/v1/bebederos', bebederoRouter); // direccionar las rutas
+app.use('/api/v1/datos-abiertos', datosAbiertosRouter);
 
 app.get('/api/v1/health', (req, res) => {
     res.json({ success: true, status: 'ok' });
