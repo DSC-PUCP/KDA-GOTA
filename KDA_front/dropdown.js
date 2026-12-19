@@ -86,7 +86,7 @@
 	}
 
 	function enganchar(select) {
-		if (select.dataset.dd) return;
+		if (select.hasAttribute("data-native-dropdown") || select.dataset.dd) return;
 		select.dataset.dd = "1";
 		select.setAttribute("aria-haspopup", "listbox");
 		select.setAttribute("aria-expanded", "false");

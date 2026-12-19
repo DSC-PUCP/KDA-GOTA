@@ -15,6 +15,7 @@
 		"FUERA DE SERVICIO": ["Fuera de servicio", "fuera"]
 	};
 	const DIA = 86400000;
+	const MAX_PAGINAS_REPORTES = 50;
 	// El servidor guarda el problema como código (FUERA_DE_SERVICIO); aquí se muestra legible.
 	const problemaTxt = (p) => {
 		if (!p) return "—";
@@ -23,9 +24,20 @@
 	};
 
 	let reportes = [];          // todos los reportes activos, ya traídos del servidor
+	let totalReportes = 0;
+	let reportesTruncados = false;
+	let estadoCargaVerificado = false;
 	let vista = "abiertos";     // abiertos | resueltos | todos
+	let usuarios = [];
+	let paginadorReportes;
+	let paginadorUsuarios;
 	let grupoAbierto = null;    // bebedero_id con el detalle abierto
 	let expandidos = new Set(); // grupos con la lista de reportes desplegada
+	let detalleDisparador = null;
+	let dialogoDisparador = null;
+	let altaDisparador = null;
+	let usuarioEditando = null;
+	let filtrosDisparador = null;
 
 	// ---------- Utilidades ----------
 	const token = () => sessionStorage.getItem(CLAVE_TOKEN);
@@ -58,7 +70,13 @@
 	const esAbierto = (r) => r.tipo !== "RESUELTO";
 	const esBano = (b) => /^BA[ÑN]/i.test((b && b.codigo) || "");
 	const nombrePabellon = (b) => (b && b.pabellon && b.pabellon.nombre) || "Sin pabellón";
-	const claseEstadoPunto = (b) => (PUNTO[b && b.estado] || PUNTO["ACTIVO"]);
+	const claseEstadoPunto = (b) => PUNTO[b && b.estado] || ["Estado desconocido", "desconocido"];
+
+	function mensajeVolumen() {
+		return reportesTruncados
+			? `Mostrando ${reportes.length.toLocaleString("es-PE")} de ${totalReportes.toLocaleString("es-PE")} reportes activos. Los más antiguos no están incluidos en filtros, resumen ni exportación.`
+			: "";
+	}
 
 	function mostrarAviso(id, mensaje) {
 		const caja = $(id);
@@ -81,7 +99,7 @@
 		sessionStorage.removeItem(CLAVE_TOKEN);
 		sessionStorage.removeItem(CLAVE_CORREO);
 		sessionStorage.removeItem(CLAVE_ROL);
-		cerrarDetalle();
+		cerrarDetalle(false);
 		reportes = [];
 		$("vista-panel").hidden = true;
 		$("vista-login").hidden = false;
@@ -98,7 +116,11 @@
 			throw new Error("Sesión expirada");
 		}
 		const json = await res.json().catch(() => ({}));
-		if (!res.ok) throw new Error(json.error || `El servidor respondió ${res.status}`);
+		if (!res.ok) {
+			const error = new Error(json.error || `El servidor respondió ${res.status}`);
+			error.status = res.status;
+			throw error;
+		}
 		return json;
 	}
 
@@ -148,12 +170,16 @@
 	async function traerTodos() {
 		const todos = [];
 		let pagina = 1, paginas = 1;
+		totalReportes = 0;
+		reportesTruncados = false;
 		do {
 			const { data, meta } = await api(`/api/v1/reportes?page=${pagina}&limit=100`);
 			todos.push(...(data || []));
 			paginas = (meta && meta.paginas) || 1;
+			totalReportes = (meta && Number.isFinite(meta.total)) ? meta.total : todos.length;
 			pagina++;
-		} while (pagina <= paginas && pagina <= 50);
+		} while (pagina <= paginas && pagina <= MAX_PAGINAS_REPORTES);
+		reportesTruncados = paginas > MAX_PAGINAS_REPORTES;
 		return todos;
 	}
 
@@ -162,19 +188,31 @@
 		$("est-vacio").hidden = cual !== "vacio";
 		$("est-error").hidden = cual !== "error";
 		$("filas").hidden = cual !== "lista";
+		if (paginadorReportes) paginadorReportes.mostrar(cual !== "cargando" && cual !== "error");
+		$("aviso-volumen").hidden = (cual !== "lista" && cual !== "vacio") || !reportesTruncados;
 		if (cual !== "lista") $("info-lista").textContent = "";
 	}
 
 	async function cargar() {
+		estadoCargaVerificado = false;
 		estadoTabla("cargando");
 		try {
 			reportes = await traerTodos();
+			estadoCargaVerificado = true;
 			armarFiltros();
 			pintar();
+			if (grupoAbierto !== null) pintarDetalle();
+			if (!$("aviso-volumen").hidden) $("aviso-volumen").textContent = mensajeVolumen();
+			return true;
 		} catch (err) {
-			if (err.message === "Sesión expirada") return;
+			if (err.message === "Sesión expirada") return false;
 			$("error-texto").textContent = err.message || "Revisa tu conexión e inténtalo otra vez.";
 			estadoTabla("error");
+			if (grupoAbierto !== null) {
+				pintarDetalle();
+				mostrarAviso("dr-error", `No se pudo validar el estado desde el servidor. Las acciones están bloqueadas. ${err.message}`);
+			}
+			return false;
 		}
 	}
 	$("btn-reintentar").addEventListener("click", cargar);
@@ -286,6 +324,7 @@
 		const multi = g.reportes.length > 1;
 
 		const fila = el("div", "fila dato");
+		fila.dataset.bebederoId = String(g.id);
 		fila.tabIndex = 0;
 		fila.setAttribute("role", "button");
 
@@ -318,7 +357,7 @@
 			celda("c-epun", pill(`punto ${clasePunto}`, textoPunto)),
 			celda("c-fl", el("span", "flecha"))
 		);
-		const abrir = () => abrirDetalle(g.id);
+		const abrir = () => abrirDetalle(g.id, fila);
 		fila.addEventListener("click", abrir);
 		fila.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); abrir(); } });
 		return fila;
@@ -329,7 +368,7 @@
 		for (const r of g.reportes) {
 			const f = el("div", "agr");
 			const ver = el("button", "", "Ver"); ver.type = "button";
-			ver.addEventListener("click", () => abrirDetalle(g.id));
+			ver.addEventListener("click", () => abrirDetalle(g.id, ver));
 			f.append(
 				el("span", "f", `${hace(r.createdAt)[0].toUpperCase()}${hace(r.createdAt).slice(1)} · ${fechaCorta(r.createdAt)}`),
 				el("span", "p", problemaTxt(r.estado)),
@@ -345,6 +384,7 @@
 		const visibles = reportes.filter(pasaFiltros).filter((r) =>
 			vista === "todos" ? true : vista === "abiertos" ? esAbierto(r) : !esAbierto(r));
 		const grupos = agrupar(visibles);
+		const pagina = paginadorReportes.actualizar(grupos.length);
 
 		const cont = $("filas");
 		cont.textContent = "";
@@ -358,13 +398,15 @@
 			return;
 		}
 		estadoTabla("lista");
-		for (const g of grupos) {
+		for (const g of grupos.slice(pagina.inicio, pagina.fin)) {
 			cont.appendChild(filaGrupo(g));
 			if (g.reportes.length > 1 && expandidos.has(g.id)) cont.appendChild(filasAgrupadas(g));
 		}
 		const n = visibles.length;
 		$("info-lista").textContent = `${n} ${n === 1 ? "reporte" : "reportes"} ${vista === "abiertos" ? "abiertos" : vista === "resueltos" ? "resueltos" : "en total"} · ${grupos.length} ${grupos.length === 1 ? "punto" : "puntos"}`;
 	}
+
+	paginadorReportes = window.crearPaginador($("paginacion-reportes"), "reportes", 10, pintarTabla);
 
 	function pintar() {
 		pintarResumen();
@@ -374,16 +416,37 @@
 	}
 
 	// ---------- Eventos de filtros ----------
-	document.querySelectorAll("#selector-vista button").forEach((b) => b.addEventListener("click", () => {
+	const pestanasVista = [...document.querySelectorAll("#selector-vista [role='tab']")];
+	function seleccionarVista(b, moverFoco = false) {
 		vista = b.dataset.vista;
-		document.querySelectorAll("#selector-vista button").forEach((x) => x.classList.toggle("on", x === b));
-		pintarTabla();
-	}));
+		pestanasVista.forEach((x) => {
+			const activa = x === b;
+			x.classList.toggle("on", activa);
+			x.setAttribute("aria-selected", String(activa));
+			x.tabIndex = activa ? 0 : -1;
+		});
+		$("tabla").setAttribute("aria-labelledby", b.id);
+		if (moverFoco) b.focus();
+		paginadorReportes.reiniciar();
+	}
+	pestanasVista.forEach((b, indice) => {
+		b.addEventListener("click", () => seleccionarVista(b));
+		b.addEventListener("keydown", (e) => {
+			let siguiente = indice;
+			if (e.key === "ArrowRight") siguiente = (indice + 1) % pestanasVista.length;
+			else if (e.key === "ArrowLeft") siguiente = (indice - 1 + pestanasVista.length) % pestanasVista.length;
+			else if (e.key === "Home") siguiente = 0;
+			else if (e.key === "End") siguiente = pestanasVista.length - 1;
+			else return;
+			e.preventDefault();
+			seleccionarVista(pestanasVista[siguiente], true);
+		});
+	});
 	["f-buscar", "f-tipo", "f-problema", "f-pabellon", "f-fecha"].forEach((id) =>
-		$(id).addEventListener(id === "f-buscar" ? "input" : "change", pintarTabla));
+		$(id).addEventListener(id === "f-buscar" ? "input" : "change", () => paginadorReportes.reiniciar()));
 	$("btn-limpiar").addEventListener("click", () => {
 		$("f-buscar").value = ""; $("f-tipo").value = ""; $("f-problema").value = ""; $("f-pabellon").value = ""; $("f-fecha").value = "30";
-		pintarTabla();
+		paginadorReportes.reiniciar();
 		contarFiltros();
 	});
 
@@ -396,6 +459,7 @@
 		$("f-icono").setAttribute("aria-label", n ? `Filtros (${n} activos)` : "Filtros");
 	}
 	function abrirHojaFiltros() {
+		filtrosDisparador = $("f-icono");
 		CAMPOS_FILTRO.forEach(([origen, hoja]) => {
 			const s = $(hoja);
 			s.textContent = "";
@@ -405,11 +469,14 @@
 		$("f-hoja").hidden = false;
 		$("f-velo").hidden = false;
 		$("f-icono").setAttribute("aria-expanded", "true");
+		$("fh-tipo").focus();
 	}
 	function cerrarHojaFiltros() {
 		$("f-hoja").hidden = true;
 		$("f-velo").hidden = true;
 		$("f-icono").setAttribute("aria-expanded", "false");
+		if (filtrosDisparador && filtrosDisparador.isConnected) filtrosDisparador.focus();
+		filtrosDisparador = null;
 	}
 	$("f-icono").addEventListener("click", () => ($("f-hoja").hidden ? abrirHojaFiltros() : cerrarHojaFiltros()));
 	$("f-velo").addEventListener("click", cerrarHojaFiltros);
@@ -430,19 +497,32 @@
 		return agrupar(reportes.filter((r) => r.bebedero_id === grupoAbierto))[0] || null;
 	}
 
-	function abrirDetalle(id) {
+	function abrirDetalle(id, disparador = document.activeElement) {
+		detalleDisparador = disparador;
 		grupoAbierto = id;
+		mostrarAviso("dr-status", "");
 		pintarDetalle();
 		$("velo").hidden = false;
 		$("drawer").hidden = false;
 		$("dr-cerrar").focus();
 	}
 
-	function cerrarDetalle() {
+	function cerrarDetalle(restaurarFoco = true) {
+		const id = grupoAbierto;
 		grupoAbierto = null;
 		$("velo").hidden = true;
 		$("drawer").hidden = true;
 		mostrarAviso("dr-error", "");
+		mostrarAviso("dr-status", "");
+		if (restaurarFoco) {
+			let destino = detalleDisparador;
+			if ((!destino || !destino.isConnected) && id !== null) {
+				destino = [...document.querySelectorAll(".fila.dato")].find((fila) => fila.dataset.bebederoId === String(id));
+			}
+			if (!destino || !destino.isConnected) destino = $("f-buscar");
+			if (destino && destino.isConnected) destino.focus();
+		}
+		detalleDisparador = null;
 	}
 	$("velo").addEventListener("click", cerrarDetalle);
 	$("dr-cerrar").addEventListener("click", cerrarDetalle);
@@ -570,6 +650,8 @@
 		const est = $("dr-estados");
 		est.textContent = "";
 		est.append(pill(CLASE_FLUJO[estado], FLUJO[estado]), pill(`punto ${cp}`, tp));
+		const estadoCatalogado = Boolean(PUNTO[b.estado]);
+		const estadoPuntoValido = estadoCargaVerificado && estadoCatalogado;
 
 		// Un solo reporte: ficha con foto grande e historial. Varios: resumen + línea de tiempo.
 		const unico = g.reportes.length === 1;
@@ -595,53 +677,100 @@
 
 		$("dr-pabellon").textContent = nombrePabellon(b);
 		$("dr-mapa").href = `bebederos.html?punto=${g.id}`;
-		$("dr-pin").src = `assets/pin-${esBano(b) ? "bano" : "bebedero"}-${b.estado === "FUERA DE SERVICIO" ? "fuera" : b.estado === "MANTENIMIENTO" ? "mantenimiento" : "funciona"}.svg`;
+		$("dr-pin").hidden = !estadoPuntoValido;
+		if (estadoPuntoValido) {
+			const clase = b.estado === "FUERA DE SERVICIO" ? "fuera" : b.estado === "MANTENIMIENTO" ? "mantenimiento" : "funciona";
+			$("dr-pin").src = `assets/pin-${esBano(b) ? "bano" : "bebedero"}-${clase}.svg`;
+		}
 
 		const sel = $("dr-estado-punto");
-		[...sel.options].forEach((o) => { o.dataset.actual = o.value === (b.estado || "ACTIVO") ? "1" : "0"; });
+		[...sel.options].forEach((o) => { o.dataset.actual = o.value === b.estado ? "1" : "0"; });
 		sel.value = "";
+		sel.disabled = !estadoPuntoValido;
 		$("dr-revision").hidden = !g.reportes.some((r) => r.tipo === "PENDIENTE");
+		$("dr-revision").disabled = !estadoPuntoValido;
 		const resolver = $("dr-resolver");
 		resolver.hidden = abiertosG.length === 0;
+		resolver.disabled = !estadoPuntoValido;
 		resolver.textContent = abiertosG.length > 1 ? `Marcar resueltos (${abiertosG.length})` : "Marcar resuelto";
-		mostrarAviso("dr-error", "");
-	}
-
-	async function actualizarLocal(cambios) {
-		// Refleja en memoria lo que acabamos de guardar para no recargar todo el listado.
-		const ahora = new Date().toISOString();
-		for (const r of reportes) {
-			if (r.bebedero_id !== cambios.bebederoId) continue;
-			if (cambios.tipo && cambios.ids.includes(r.id)) { r.tipo = cambios.tipo; r.updatedAt = ahora; }
-			if (cambios.estadoPunto && r.bebedero) r.bebedero.estado = cambios.estadoPunto;
-		}
+		$("dr-recargar").hidden = estadoPuntoValido;
+		mostrarAviso("dr-error", estadoPuntoValido
+			? ""
+			: estadoCatalogado
+				? "No se pudo validar el estado operativo. Las acciones están bloqueadas; recarga los datos antes de continuar."
+				: "El estado operativo no es reconocido. Las acciones están bloqueadas; recarga los datos antes de continuar.");
 	}
 
 	$("dr-estado-punto").addEventListener("change", async (e) => {
 		const g = grupoActual(); if (!g) return;
 		const sel = e.target;
-		sel.disabled = true; mostrarAviso("dr-error", "");
+		sel.disabled = true; mostrarAviso("dr-error", ""); mostrarAviso("dr-status", "Guardando estado del punto…");
 		try {
 			await api(`/api/v1/bebederos/${g.id}`, { method: "PUT", body: JSON.stringify({ estado: sel.value }) });
-			await actualizarLocal({ bebederoId: g.id, ids: [], estadoPunto: sel.value });
-			pintar(); pintarDetalle();
+			const confirmado = await cargar();
+			mostrarAviso("dr-status", confirmado
+				? "Estado del punto guardado y confirmado."
+				: "Estado guardado, pero no se pudo verificar. Reintenta la carga.");
 		} catch (err) {
 			sel.value = "";
+			mostrarAviso("dr-status", "");
 			if (err.message !== "Sesión expirada") mostrarAviso("dr-error", `No se pudo cambiar el estado del punto. ${err.message}`);
-		} finally { sel.disabled = false; }
+		} finally {
+			const actual = grupoActual();
+			sel.disabled = !actual || !PUNTO[actual.bebedero.estado];
+		}
 	});
+
+	$("dr-recargar").addEventListener("click", async () => {
+		const btn = $("dr-recargar");
+		btn.disabled = true;
+		btn.textContent = "Recargando…";
+		mostrarAviso("dr-status", "Recargando los datos del punto…");
+		const confirmado = await cargar();
+		if (token()) mostrarAviso("dr-status", confirmado ? "Datos recargados desde el servidor." : "No se pudo verificar el estado. Reintenta la carga.");
+		btn.disabled = false;
+		btn.textContent = "Recargar datos";
+	});
+
+	async function actualizarReportesEnGrupo(ids, tipo) {
+		const resultados = await Promise.allSettled(ids.map((id) =>
+			api(`/api/v1/reportes/${id}`, { method: "PUT", body: JSON.stringify({ tipo }) })
+		));
+		if (!token()) return { sesionExpirada: true, guardados: [], fallidos: [], confirmado: false };
+
+		const guardados = [];
+		const fallidos = [];
+		resultados.forEach((resultado, indice) => {
+			if (resultado.status === "fulfilled") guardados.push(ids[indice]);
+			else fallidos.push({ id: ids[indice], mensaje: resultado.reason && resultado.reason.message ? resultado.reason.message : "Error inesperado" });
+		});
+		return { sesionExpirada: false, guardados, fallidos };
+	}
 
 	$("dr-revision").addEventListener("click", async () => {
 		const g = grupoActual(); if (!g) return;
 		const ids = g.reportes.filter((r) => r.tipo === "PENDIENTE").map((r) => r.id);
-		const btn = $("dr-revision"); btn.disabled = true; mostrarAviso("dr-error", "");
+		const btn = $("dr-revision"); btn.disabled = true; btn.textContent = "Guardando…";
+		mostrarAviso("dr-error", ""); mostrarAviso("dr-status", `Guardando ${ids.length} reportes en revisión…`);
 		try {
-			await Promise.all(ids.map((id) => api(`/api/v1/reportes/${id}`, { method: "PUT", body: JSON.stringify({ tipo: "REVISION" }) })));
-			await actualizarLocal({ bebederoId: g.id, ids, tipo: "REVISION" });
-			pintar(); pintarDetalle();
+			const resultado = await actualizarReportesEnGrupo(ids, "REVISION");
+			if (resultado.sesionExpirada) return;
+			const confirmado = await cargar();
+			const resumen = `Se guardaron ${resultado.guardados.length} de ${ids.length} reportes en revisión.`;
+			if (resultado.fallidos.length) {
+				const detalle = resultado.fallidos.map((item) => `#${item.id} (${item.mensaje})`).join(", ");
+				mostrarAviso("dr-error", `${resumen} Fallaron: ${detalle}.${confirmado ? "" : " No se pudo confirmar la recarga; reintenta."}`);
+				mostrarAviso("dr-status", "");
+			} else {
+				mostrarAviso("dr-status", confirmado ? resumen : `${resumen} No se pudo verificar la recarga; reintenta.`);
+			}
 		} catch (err) {
 			if (err.message !== "Sesión expirada") mostrarAviso("dr-error", `No se pudo actualizar. ${err.message}`);
-		} finally { btn.disabled = false; }
+		} finally {
+			const actual = grupoActual();
+			btn.disabled = !actual || !PUNTO[actual.bebedero.estado] || !actual.reportes.some((r) => r.tipo === "PENDIENTE");
+			btn.textContent = "Pasar a En revisión";
+		}
 	});
 
 	// ---------- Diálogo: marcar resuelto ----------
@@ -658,14 +787,23 @@
 		lista.textContent = "";
 		if (varios) abiertosG.forEach((r) => { const li = el("li"); li.append(el("b", "", problemaTxt(r.estado)), el("span", "", ` · ${hace(r.createdAt)}`)); lista.appendChild(li); });
 		lista.hidden = !varios;
-		$("dlg-estado").value = "ACTIVO";
+		$("dlg-estado").value = g.bebedero.estado;
+		dialogoDisparador = document.activeElement;
 		mostrarAviso("dlg-error", "");
+		mostrarAviso("dlg-status", "");
 		$("dlg-ok").textContent = varios ? "Sí, resolver todos" : "Sí, marcar resuelto";
 		$("dlg-velo").hidden = false;
 		$("dlg-ok").focus();
 	});
 
-	function cerrarDialogo() { $("dlg-velo").hidden = true; }
+	function cerrarDialogo(restaurarFoco = true) {
+		$("dlg-velo").hidden = true;
+		if (restaurarFoco) {
+			if (dialogoDisparador && dialogoDisparador.isConnected && !dialogoDisparador.hidden) dialogoDisparador.focus();
+			else if (!$("drawer").hidden) $("dr-cerrar").focus();
+		}
+		dialogoDisparador = null;
+	}
 	$("dlg-cancelar").addEventListener("click", cerrarDialogo);
 	$("dlg-velo").addEventListener("click", (e) => { if (e.target === $("dlg-velo")) cerrarDialogo(); });
 
@@ -673,69 +811,168 @@
 		const g = grupoActual(); if (!g) return cerrarDialogo();
 		const ids = g.reportes.filter(esAbierto).map((r) => r.id);
 		const estadoPunto = $("dlg-estado").value;
-		const btn = $("dlg-ok"); btn.disabled = true; mostrarAviso("dlg-error", "");
+		const btn = $("dlg-ok"); btn.disabled = true; btn.textContent = "Guardando…";
+		mostrarAviso("dlg-error", ""); mostrarAviso("dlg-status", `Guardando ${ids.length} reportes…`);
 		try {
-			await Promise.all(ids.map((id) => api(`/api/v1/reportes/${id}`, { method: "PUT", body: JSON.stringify({ tipo: "RESUELTO" }) })));
-			if ((g.bebedero.estado || "ACTIVO") !== estadoPunto)
-				await api(`/api/v1/bebederos/${g.id}`, { method: "PUT", body: JSON.stringify({ estado: estadoPunto }) });
-			await actualizarLocal({ bebederoId: g.id, ids, tipo: "RESUELTO", estadoPunto });
-			cerrarDialogo(); pintar(); pintarDetalle();
+			const resultado = await actualizarReportesEnGrupo(ids, "RESUELTO");
+			if (resultado.sesionExpirada) return;
+
+			let errorEstadoPunto = "";
+			if (!resultado.fallidos.length && resultado.guardados.length && g.bebedero.estado !== estadoPunto) {
+				try {
+					await api(`/api/v1/bebederos/${g.id}`, { method: "PUT", body: JSON.stringify({ estado: estadoPunto }) });
+				} catch (err) {
+					if (err.message === "Sesión expirada") return;
+					errorEstadoPunto = err.message;
+				}
+			}
+			const confirmado = await cargar();
+			cerrarDialogo();
+			if (resultado.fallidos.length) {
+				const detalle = resultado.fallidos.map((item) => `#${item.id} (${item.mensaje})`).join(", ");
+				mostrarAviso("dr-error", `Se guardaron ${resultado.guardados.length} de ${ids.length} reportes. Fallaron: ${detalle}.${confirmado ? "" : " No se pudo confirmar la recarga; reintenta."}`);
+				mostrarAviso("dr-status", "");
+			} else if (errorEstadoPunto) {
+				mostrarAviso("dr-error", `Se resolvieron ${resultado.guardados.length} reportes, pero no se pudo actualizar el estado del punto: ${errorEstadoPunto}`);
+				mostrarAviso("dr-status", confirmado ? "Los reportes se recargaron desde el servidor." : "No se pudo confirmar la recarga.");
+			} else {
+				mostrarAviso("dr-status", confirmado
+					? `Se resolvieron ${resultado.guardados.length} reportes y se recargaron los datos.`
+					: `Se resolvieron ${resultado.guardados.length} reportes, pero no se pudo verificar la recarga.`);
+			}
 		} catch (err) {
 			if (err.message !== "Sesión expirada") mostrarAviso("dlg-error", `No se pudo guardar. ${err.message}`);
-		} finally { btn.disabled = false; }
+		} finally { btn.disabled = false; btn.textContent = ids.length > 1 ? "Sí, resolver todos" : "Sí, marcar resuelto"; }
 	});
 
 	// ---------- Usuarios (solo ADMIN) ----------
 	function irA(seccion) {
 		if (seccion === "usuarios" && !esAdmin()) seccion = "reportes";
 		if (seccion !== "usuarios" && seccion !== "dashboard") seccion = "reportes";
+		paginadorReportes.reiniciar();
+		paginadorUsuarios.reiniciar();
 		for (const s of ["reportes", "dashboard", "usuarios"]) {
 			$(`vista-${s}`).hidden = s !== seccion;
 			$(`nav-${s}`).classList.toggle("activa", s === seccion);
 			if (s === seccion) $(`nav-${s}`).setAttribute("aria-current", "page"); else $(`nav-${s}`).removeAttribute("aria-current");
 		}
+		$("nav-bebederos").classList.remove("activa");
+		$("nav-bebederos").removeAttribute("aria-current");
 		if (seccion === "usuarios") cargarUsuarios();
 		if (seccion === "dashboard" && window.KDA_DASH) window.KDA_DASH.abrir();
 	}
 	// Lo que necesita dashboard.js (se carga después de este archivo).
-	window.KDA_ADMIN = { api, traerTodos, nombrePabellon, problemaTxt, hace, irA };
+	window.KDA_ADMIN = { api, traerTodos, nombrePabellon, problemaTxt, hace, irA, mensajeVolumen };
 	$("nav-reportes").addEventListener("click", (e) => { e.preventDefault(); history.replaceState(null, "", "#reportes"); irA("reportes"); });
 	$("nav-dashboard").addEventListener("click", (e) => { e.preventDefault(); history.replaceState(null, "", "#dashboard"); irA("dashboard"); });
 	$("nav-usuarios").addEventListener("click", (e) => { e.preventDefault(); history.replaceState(null, "", "#usuarios"); irA("usuarios"); });
 
 	const ROL_TXT = { ADMIN: "Administrador", USER: "Mantenimiento" };
 
+	function mensajeErrorEliminacion(error) {
+		if (error.status === 400) return error.message || "El servidor rechazó la eliminación. No se puede eliminar la cuenta activa.";
+		if (error.status === 403) return "No tienes permiso para eliminar cuentas de usuario.";
+		if (error.status === 404) return "La cuenta ya no existe o ya fue eliminada. Actualiza la lista.";
+		if (error.status === 409) return `No se pudo eliminar la cuenta por un conflicto. ${error.message}`;
+		if (error.status) return `No se pudo eliminar la cuenta (HTTP ${error.status}). ${error.message}`;
+		return `No se pudo conectar con el servidor. ${error.message}`;
+	}
+
+	async function eliminarUsuario(usuario, disparador) {
+		if (usuario.correo.toLowerCase() === (sessionStorage.getItem(CLAVE_CORREO) || "").toLowerCase()) {
+			mostrarAviso("aviso-usuarios", "No puedes eliminar la cuenta de tu sesión actual.");
+			return;
+		}
+		if (typeof window.confirmarAccion !== "function") {
+			mostrarAviso("aviso-usuarios", "No se pudo abrir la confirmación de eliminación. Recarga la página e inténtalo de nuevo.");
+			return;
+		}
+
+		let confirmado;
+		try {
+			confirmado = await window.confirmarAccion({
+				titulo: "Eliminar cuenta",
+				mensaje: `¿Seguro que quieres realizar esta acción?\n\nSe eliminará la cuenta ${usuario.correo}.\nRol: ${ROL_TXT[usuario.role] || usuario.role}.`
+			});
+		} catch (error) {
+			mostrarAviso("aviso-usuarios", `No se pudo abrir la confirmación de eliminación. ${error.message}`);
+			return;
+		}
+		if (!confirmado) return;
+		const textoOriginal = disparador.textContent;
+		disparador.disabled = true;
+		disparador.textContent = "Eliminando…";
+		mostrarAviso("aviso-usuarios", "");
+		$("ok-usuarios").textContent = `Eliminando la cuenta ${usuario.correo}…`;
+		$("ok-usuarios").hidden = false;
+		let restaurarFoco = false;
+		try {
+			await api(`/api/v1/users/${usuario.id}`, { method: "DELETE" });
+			const recargado = await cargarUsuarios();
+			$("ok-usuarios").textContent = recargado
+				? `Cuenta eliminada: ${usuario.correo}`
+				: `Cuenta eliminada: ${usuario.correo}. No se pudo actualizar la lista; vuelve a cargarla.`;
+			$("ok-usuarios").hidden = false;
+			if (recargado) {
+				const siguienteControl = $("filas-usuarios").querySelector("button:not(:disabled)");
+				(siguienteControl || $("u-nueva")).focus();
+			} else if (disparador && disparador.isConnected) {
+				restaurarFoco = true;
+			}
+		} catch (err) {
+			$("ok-usuarios").hidden = true;
+			if (err.message !== "Sesión expirada") mostrarAviso("aviso-usuarios", mensajeErrorEliminacion(err));
+			restaurarFoco = true;
+		} finally {
+			if (disparador && disparador.isConnected) {
+				disparador.disabled = false;
+				disparador.textContent = textoOriginal;
+				if (restaurarFoco && token()) disparador.focus();
+			}
+		}
+	}
+
+	function pintarUsuarios() {
+		const cont = $("filas-usuarios");
+		const pagina = paginadorUsuarios.actualizar(usuarios.length);
+		cont.replaceChildren(...usuarios.slice(pagina.inicio, pagina.fin).map((u) => {
+			const fila = el("div", "fila dato usr-fila");
+			fila.dataset.userId = String(u.id);
+			const acciones = el("div", "usr-acciones");
+			const editar = el("button", "btn-editar", "Editar");
+			editar.type = "button";
+			editar.setAttribute("aria-label", `Editar cuenta ${u.correo}`);
+			editar.addEventListener("click", () => abrirEdicion(u, editar));
+			const quitar = el("button", "btn-quitar", "Eliminar");
+			quitar.type = "button";
+			const propia = u.correo.toLowerCase() === (sessionStorage.getItem(CLAVE_CORREO) || "").toLowerCase();
+			quitar.disabled = propia;
+			quitar.title = propia ? "No puedes eliminar la cuenta de tu sesión actual." : `Eliminar cuenta ${u.correo}`;
+			quitar.setAttribute("aria-label", propia ? "No puedes eliminar tu propia cuenta" : `Eliminar cuenta ${u.correo}`);
+			quitar.addEventListener("click", () => eliminarUsuario(u, quitar));
+			acciones.append(editar, quitar);
+			fila.append(
+				el("b", "", u.correo),
+				el("span", "", ROL_TXT[u.role] || u.role),
+				el("span", "", u.latest_login ? fechaCorta(u.latest_login) : "Nunca"),
+				acciones
+			);
+			return fila;
+		}));
+	}
+
+	paginadorUsuarios = window.crearPaginador($("paginacion-usuarios"), "usuarios", 10, pintarUsuarios);
+
 	async function cargarUsuarios() {
 		mostrarAviso("aviso-usuarios", "");
 		try {
 			const { data } = await api("/api/v1/users");
-			const cont = $("filas-usuarios");
-			cont.textContent = "";
-			const miCorreo = sessionStorage.getItem(CLAVE_CORREO);
-			for (const u of data || []) {
-				const fila = el("div", "fila dato usr-fila");
-				const quitar = el("button", "btn-quitar", "Eliminar");
-				quitar.type = "button";
-				quitar.hidden = u.correo === miCorreo;
-				quitar.addEventListener("click", async () => {
-					if (!confirm(`¿Eliminar la cuenta ${u.correo}?`)) return;
-					try {
-						await api(`/api/v1/users/${u.id}`, { method: "DELETE" });
-						cargarUsuarios();
-					} catch (err) {
-						if (err.message !== "Sesión expirada") mostrarAviso("aviso-usuarios", err.message);
-					}
-				});
-				fila.append(
-					el("b", "", u.correo),
-					el("span", "", ROL_TXT[u.role] || u.role),
-					el("span", "", u.latest_login ? fechaCorta(u.latest_login) : "Nunca"),
-					quitar
-				);
-				cont.appendChild(fila);
-			}
+			usuarios = data || [];
+			pintarUsuarios();
+			return true;
 		} catch (err) {
 			if (err.message !== "Sesión expirada") mostrarAviso("aviso-usuarios", err.message);
+			return false;
 		}
 	}
 
@@ -751,14 +988,48 @@
 	});
 
 	function abrirAlta() {
+		altaDisparador = document.activeElement;
+		usuarioEditando = null;
 		$("form-usuario").reset();
+		$("usr-titulo").textContent = "Nueva cuenta";
+		$("u-password-label").textContent = "Contraseña (mín. 8)";
+		$("u-password").required = true;
+		$("u-crear").textContent = "Crear cuenta";
+		$("u-rol").disabled = false;
+		$("u-rol-ayuda").hidden = true;
 		verPassAlta(false);
 		$("u-rol").dispatchEvent(new Event("change", { bubbles: true }));
 		mostrarAviso("u-error", "");
 		$("usr-velo").hidden = false;
 		$("u-correo").focus();
 	}
-	function cerrarAlta() { $("usr-velo").hidden = true; }
+	function abrirEdicion(usuario, disparador) {
+		altaDisparador = disparador;
+		usuarioEditando = usuario;
+		$("form-usuario").reset();
+		$("usr-titulo").textContent = "Editar cuenta";
+		$("u-correo").value = usuario.correo;
+		$("u-password-label").textContent = "Nueva contraseña (opcional; mín. 8)";
+		$("u-password").required = false;
+		$("u-crear").textContent = "Guardar cambios";
+		$("u-rol").value = usuario.role;
+		const propia = usuario.correo === sessionStorage.getItem(CLAVE_CORREO);
+		$("u-rol").disabled = propia;
+		$("u-rol-ayuda").hidden = !propia;
+		verPassAlta(false);
+		mostrarAviso("u-error", "");
+		$("usr-velo").hidden = false;
+		$("u-correo").focus();
+	}
+	function cerrarAlta(restaurarFoco = true) {
+		$("usr-velo").hidden = true;
+		if (restaurarFoco && altaDisparador && altaDisparador.isConnected) altaDisparador.focus();
+		altaDisparador = null;
+		usuarioEditando = null;
+		$("u-rol").disabled = false;
+		$("u-rol-ayuda").hidden = true;
+		$("u-password").required = false;
+	}
 	$("u-nueva").addEventListener("click", abrirAlta);
 	$("u-cancelar").addEventListener("click", cerrarAlta);
 	$("usr-velo").addEventListener("click", (e) => { if (e.target === $("usr-velo")) cerrarAlta(); });
@@ -769,17 +1040,46 @@
 		mostrarAviso("u-error", ""); mostrarAviso("aviso-usuarios", ""); $("ok-usuarios").hidden = true;
 		const correo = $("u-correo").value.trim();
 		const password = $("u-password").value;
-		if (!correo || password.length < 8) return mostrarAviso("u-error", "Escribe un correo y una contraseña de al menos 8 caracteres.");
-		const btn = $("u-crear"); btn.disabled = true;
+		const editando = usuarioEditando !== null;
+		$("u-correo").value = correo;
+		if (!correo || !$("u-correo").checkValidity()) return mostrarAviso("u-error", "Escribe un correo válido.");
+		if ((!editando && password.length < 8) || (password && password.length < 8)) {
+			return mostrarAviso("u-error", "La contraseña debe tener al menos 8 caracteres.");
+		}
+		const btn = $("u-crear");
+		btn.disabled = true;
 		try {
-			await api("/api/v1/auth/sign-up", { method: "POST", body: JSON.stringify({ correo, password, role: $("u-rol").value }) });
-			cerrarAlta();
-			$("ok-usuarios").textContent = `Cuenta creada: ${correo}`;
-			$("ok-usuarios").hidden = false;
-			cargarUsuarios();
+			if (editando) {
+				const usuario = usuarioEditando;
+				const correoAnterior = usuario.correo;
+				const cuerpo = { correo, role: $("u-rol").value };
+				if (password) cuerpo.password = password;
+				await api(`/api/v1/users/${usuario.id}`, { method: "PUT", body: JSON.stringify(cuerpo) });
+				if (correoAnterior === sessionStorage.getItem(CLAVE_CORREO)) {
+					sessionStorage.setItem(CLAVE_CORREO, correo);
+					$("sesion-correo").textContent = correo;
+				}
+				cerrarAlta();
+				$("ok-usuarios").textContent = `Cuenta actualizada: ${correo}`;
+				$("ok-usuarios").hidden = false;
+				await cargarUsuarios();
+				const filaActualizada = [...$("filas-usuarios").querySelectorAll("[data-user-id]")]
+					.find((fila) => fila.dataset.userId === String(usuario.id));
+				const controlEditar = filaActualizada && filaActualizada.querySelector(".btn-editar");
+				(controlEditar || $("u-nueva")).focus();
+			} else {
+				await api("/api/v1/auth/sign-up", { method: "POST", body: JSON.stringify({ correo, password, role: $("u-rol").value }) });
+				cerrarAlta();
+				$("ok-usuarios").textContent = `Cuenta creada: ${correo}`;
+				$("ok-usuarios").hidden = false;
+				cargarUsuarios();
+			}
 		} catch (err) {
 			if (err.message !== "Sesión expirada") mostrarAviso("u-error", err.message);
-		} finally { btn.disabled = false; }
+		} finally {
+			btn.disabled = false;
+			btn.textContent = usuarioEditando ? "Guardar cambios" : "Crear cuenta";
+		}
 	});
 
 	// ---------- Arranque ----------

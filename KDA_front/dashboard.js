@@ -15,6 +15,7 @@
 	let cargado = false;
 	let actualizado = null;
 	let periodo;
+	let popDisparador = null;
 	const filtros = { pabellon: "", tipo: "" };
 
 	// ---------- Fechas ----------
@@ -84,6 +85,9 @@
 		// Mensaje de estado en la barra de filtros (y en el subtítulo del celular).
 		const msg = cual === "cargando" ? "Cargando datos…" : cual === "error" ? "No se pudo actualizar" : "";
 		if (msg) { $("d-actualizado").textContent = msg; $("d-sub-act").textContent = msg; }
+		const avisoVolumen = $("dash-aviso-volumen");
+		avisoVolumen.textContent = A.mensajeVolumen();
+		avisoVolumen.hidden = cual === "cargando" || !avisoVolumen.textContent;
 		$("dash-cargando").hidden = cual !== "cargando";
 		$("dash-error").hidden = cual !== "error";
 		$("dash-contenido").hidden = cual !== "listo" && cual !== "vacio";
@@ -164,7 +168,8 @@
 			pts,
 			fuera: pts.filter((p) => p.estado === "FUERA DE SERVICIO").length,
 			mant: pts.filter((p) => p.estado === "MANTENIMIENTO").length,
-			funciona: pts.filter((p) => p.estado !== "FUERA DE SERVICIO" && p.estado !== "MANTENIMIENTO").length
+			funciona: pts.filter((p) => p.estado === "ACTIVO").length,
+			desconocido: pts.filter((p) => !["ACTIVO", "MANTENIMIENTO", "FUERA DE SERVICIO"].includes(p.estado)).length
 		};
 	}
 
@@ -189,7 +194,7 @@
 			det = `${dif > 0 ? "+" : dif < 0 ? "−" : ""}${dif === 0 ? "Igual que" : Math.abs(dif)} ${dif === 0 ? "" : "vs. "}${PREVIO[periodo.clave] || "el periodo anterior"}`.replace("  ", " ");
 		}
 		kpi("k-recibidos", num(n), det);
-		kpi("k-abiertos", num(c.abiertos.length), c.abiertos.length ? `${c.pendientes} ${c.pendientes === 1 ? "pendiente" : "pendientes"} · ${c.revision} en revisión` : "Nada pendiente");
+		kpi("dash-k-abiertos", num(c.abiertos.length), c.abiertos.length ? `${c.pendientes} ${c.pendientes === 1 ? "pendiente" : "pendientes"} · ${c.revision} en revisión` : "Nada pendiente");
 		kpi("k-resueltos", num(c.resueltos.length), n ? `${pct(c.resueltos.length, n)} % de los reportes recibidos` : "—");
 
 		if (c.tiempo === null) kpi("k-tiempo", "—", "Sin datos suficientes");
@@ -207,8 +212,14 @@
 		const donde = filtros.pabellon ? `del ${filtros.pabellon}` : "";
 		let dp;
 		if (!total) dp = "Sin puntos con estos filtros";
-		else if (!c.fuera && !c.mant) dp = filtros.pabellon ? `Todos los puntos ${donde} funcionan` : "Todos los puntos funcionan";
-		else dp = c.mant ? `${c.mant} más en mantenimiento` : "Ninguno en mantenimiento";
+		else if (!c.fuera && !c.mant && !c.desconocido) dp = filtros.pabellon ? `Todos los puntos ${donde} funcionan` : "Todos los puntos funcionan";
+		else {
+			const detalles = [];
+			if (c.fuera) detalles.push(`${c.fuera} fuera de servicio`);
+			if (c.mant) detalles.push(`${c.mant} en mantenimiento`);
+			if (c.desconocido) detalles.push(`${c.desconocido} con estado desconocido`);
+			dp = detalles.join(" · ");
+		}
 		kpi("k-fuera", `${c.fuera} de ${total}`, dp);
 
 		$("d-actualizado").textContent = `Actualizado ${actualizado.toDateString() === new Date().toDateString() ? "hoy" : diaMes(actualizado)}, ${actualizado.toLocaleTimeString("es-PE", { hour: "numeric", minute: "2-digit", hour12: true })}`;
@@ -245,7 +256,7 @@
 	function pintarVacio() {
 		const hayFiltros = filtros.pabellon || filtros.tipo || periodo.clave !== "3m";
 		const donde = filtros.pabellon ? ` en el ${filtros.pabellon}` : filtros.tipo ? ` en ${filtros.tipo === "bano" ? "los baños" : "los bebederos"}` : "";
-		$("vacio-texto").textContent = reportes.length
+		$("dash-vacio-texto").textContent = reportes.length
 			? `En ${periodo.largo} nadie reportó problemas${donde}. Prueba con un periodo más largo o con todos los pabellones.`
 			: "Todavía no hay reportes. Cuando alguien reporte un problema, aparecerá aquí.";
 		$("vacio-limpiar").hidden = !hayFiltros;
@@ -261,8 +272,8 @@
 
 		const t = c.pts.length;
 		$("n-puntos").textContent = `${t} ${t === 1 ? "punto" : "puntos"}`;
-		apilada("barra-puntos", [["#2e7d32", c.funciona], ["#f9a825", c.mant], ["#c62828", c.fuera]]);
-		fila("e-func", c.funciona, t); fila("e-mant", c.mant, t); fila("e-fuera", c.fuera, t);
+		apilada("barra-puntos", [["#2e7d32", c.funciona], ["#f9a825", c.mant], ["#c62828", c.fuera], ["#607d8b", c.desconocido]]);
+		fila("e-func", c.funciona, t); fila("e-mant", c.mant, t); fila("e-fuera", c.fuera, t); fila("e-desconocido", c.desconocido, t);
 	}
 
 	function apilada(id, partes) {
@@ -359,7 +370,8 @@
 	function estadoPunto(e) {
 		if (e === "FUERA DE SERVICIO") return ["Fuera de servicio", "fuera"];
 		if (e === "MANTENIMIENTO") return ["Mantenimiento", "mant"];
-		return ["Funciona", "func"];
+		if (e === "ACTIVO") return ["Funciona", "func"];
+		return ["Estado desconocido", "desconocido"];
 	}
 
 	// ---------- Gráfico de líneas ----------
@@ -390,7 +402,20 @@
 		const { lista, porDia } = cubetas(c);
 		datosGrafico = { lista, porDia };
 		$("sub-tiempo").textContent = porDia ? "Por día" : "Por semana";
+		pintarTablaGrafico(lista, porDia);
 		dibujarGrafico();
+	}
+
+	function pintarTablaGrafico(lista, porDia) {
+		const cuerpo = $("grafico-tabla");
+		cuerpo.textContent = "";
+		lista.forEach((dato) => {
+			const fila = el("tr");
+			const periodoFila = el("th", "", `${porDia ? "Día" : "Semana"} del ${dmaTxt(new Date(dato.ini))}`);
+			periodoFila.scope = "row";
+			fila.append(periodoFila, el("td", "", String(dato.rec)), el("td", "", String(dato.res)));
+			cuerpo.appendChild(fila);
+		});
 	}
 
 	function dibujarGrafico() {
@@ -488,6 +513,7 @@
 	}
 	function abrirPop() {
 		const c = periodo.clave;
+		popDisparador = disparador();
 		pop.querySelectorAll('input[name="d-per"]').forEach((i) => { i.checked = i.value === c; });
 		$("d-rango").hidden = c !== "custom";
 		$("d-desde").value = isoLocal(periodo.clave === "todo" ? inicioDia(new Date(Date.now() - 90 * DIA)) : periodo.desde);
@@ -505,19 +531,25 @@
 		}
 		pop.hidden = false;
 		disparador().setAttribute("aria-expanded", "true");
+		pop.setAttribute("aria-modal", String(enCelular()));
 		posicionarPop();
+		if (enCelular()) $("dh-pabellon").focus();
 	}
-	function cerrarPop() {
+	function cerrarPop(restaurarFoco = true) {
 		pop.hidden = true;
 		$("d-velo").hidden = true;
 		$("d-fecha-btn").setAttribute("aria-expanded", "false");
 		$("d-filtros-icono").setAttribute("aria-expanded", "false");
+		pop.removeAttribute("aria-modal");
+		if (restaurarFoco && popDisparador && popDisparador.isConnected) popDisparador.focus();
+		popDisparador = null;
 	}
 	$("d-fecha-btn").addEventListener("click", () => (pop.hidden ? abrirPop() : cerrarPop()));
 	$("d-filtros-icono").addEventListener("click", () => (pop.hidden ? abrirPop() : cerrarPop()));
 	$("d-pop-cancelar").addEventListener("click", cerrarPop);
-	document.addEventListener("mousedown", (e) => { if (!pop.hidden && !pop.contains(e.target) && !$("d-fecha-btn").contains(e.target) && !$("d-filtros-icono").contains(e.target) && !(e.target.closest && e.target.closest(".dd-menu"))) cerrarPop(); });
+	document.addEventListener("mousedown", (e) => { if (!pop.hidden && !pop.contains(e.target) && !$("d-fecha-btn").contains(e.target) && !$("d-filtros-icono").contains(e.target) && !(e.target.closest && e.target.closest(".dd-menu"))) cerrarPop(false); });
 	document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !pop.hidden) { e.stopPropagation(); cerrarPop(); } }, true);
+	$("d-velo").addEventListener("click", () => cerrarPop());
 	window.addEventListener("resize", () => { if (!pop.hidden) posicionarPop(); dibujarGrafico(); });
 	// Las fechas solo aparecen al elegir "Personalizado".
 	pop.querySelectorAll('input[name="d-per"]').forEach((i) => i.addEventListener("change", () => {

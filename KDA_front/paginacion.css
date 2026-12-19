@@ -1,0 +1,34 @@
+.paginacion {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 12px;
+	width: 100%;
+	max-width: 100%;
+	min-width: 0;
+	padding: 14px 0;
+	color: var(--tinta, #1b2733);
+	font-family: "Nunito", system-ui, sans-serif;
+	font-size: 14px;
+	text-align: center;
+}
+.paginacion[hidden] { display: none !important; }
+.paginacion-resumen { min-width: 0; overflow-wrap: anywhere; }
+.paginacion-resumen [aria-current="page"] { font-weight: 800; }
+.paginacion-boton {
+	flex: 0 0 auto;
+	min-height: 40px;
+	padding: 8px 14px;
+	border: 1px solid var(--borde, #dce4eb);
+	border-radius: 10px;
+	background: #fff;
+	color: var(--azul-osc, #0d47a1);
+	font: inherit;
+	font-weight: 700;
+}
+.paginacion-boton:disabled { opacity: .5; cursor: not-allowed; }
+.paginacion-boton:focus-visible { outline: 3px solid var(--azul, #1e88e5); outline-offset: 2px; }
+@media (max-width: 520px) {
+	.paginacion { flex-wrap: wrap; gap: 8px; }
+	.paginacion-resumen { order: -1; flex-basis: 100%; }
+}
