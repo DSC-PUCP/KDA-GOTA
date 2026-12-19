@@ -9,6 +9,8 @@
 	<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
 	<link rel="stylesheet" href="topbar.css">
 	<link rel="stylesheet" href="admin.css">
+	<link rel="stylesheet" href="paginacion.css">
+	<link rel="stylesheet" href="confirmacion.css">
 </head>
 <body>
 
@@ -43,29 +45,42 @@
 	</div>
 
 	<!-- ========== Panel ========== -->
-	<div id="vista-panel" hidden>
-		<header class="barra">
-			<span class="logo"><img src="assets/adm-gota.svg" alt="" width="22" height="22"><b>KDA GOTA</b><i class="etiqueta">Mantenimiento</i></span>
-			<nav class="nav">
-				<a href="#reportes" id="nav-reportes" class="activa" aria-current="page">Reportes</a>
+	<div id="vista-panel" class="app-layout" hidden>
+		<aside class="app-sidebar" id="app-sidebar" aria-label="Navegación principal">
+			<div class="app-sidebar-head">
+				<span class="app-brand"><img src="assets/adm-gota.svg" alt="" width="22" height="22"><span><b>KDA GOTA</b><small>Mantenimiento</small></span></span>
+				<button type="button" class="app-sidebar-close" id="app-menu-close">Cerrar</button>
+			</div>
+			<nav class="app-nav" aria-label="Secciones de mantenimiento">
 				<a href="#dashboard" id="nav-dashboard">Dashboard</a>
+				<a href="#reportes" id="nav-reportes" class="activa" aria-current="page">Reportes</a>
+				<a href="bebederos.html" id="nav-bebederos">Bebederos</a>
 				<a href="#usuarios" id="nav-usuarios" hidden>Usuarios</a>
-				<a href="bebederos.html">Bebederos</a>
 			</nav>
-			<span class="espacio"></span>
-			<span class="usuario" id="sesion-correo"></span>
-			<button type="button" class="btn-salir" id="btn-salir"><span class="largo">Cerrar sesión</span><span class="corto">Salir</span></button>
-		</header>
+			<div class="app-session">
+				<span class="usuario" id="sesion-correo"></span>
+				<button type="button" class="btn-salir" id="btn-salir"><span class="largo">Cerrar sesión</span><span class="corto">Salir</span></button>
+			</div>
+		</aside>
+		<button type="button" class="app-sidebar-backdrop" id="app-sidebar-backdrop" aria-label="Cerrar navegación" hidden></button>
+		<div class="app-main">
+			<header class="app-topbar">
+				<button type="button" class="app-menu-toggle" id="app-menu-toggle" aria-controls="app-sidebar" aria-expanded="false" aria-label="Abrir navegación">
+					<svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+					<span>Menú</span>
+				</button>
+				<span class="app-mobile-brand">KDA GOTA · Mantenimiento</span>
+			</header>
 
 		<main class="contenido" id="vista-reportes">
 			<div class="encabezado">
 				<div>
 					<h1>Reportes</h1>
 				</div>
-				<div class="selector" id="selector-vista" role="tablist">
-					<button type="button" data-vista="abiertos" class="on" id="op-abiertos">Abiertos</button>
-					<button type="button" data-vista="resueltos">Resueltos</button>
-					<button type="button" data-vista="todos">Todos</button>
+				<div class="selector" id="selector-vista" role="tablist" aria-label="Vistas de reportes">
+					<button type="button" role="tab" tabindex="0" aria-selected="true" aria-controls="tabla" data-vista="abiertos" class="on" id="op-abiertos">Abiertos</button>
+					<button type="button" role="tab" tabindex="-1" aria-selected="false" aria-controls="tabla" data-vista="resueltos" id="op-resueltos">Resueltos</button>
+					<button type="button" role="tab" tabindex="-1" aria-selected="false" aria-controls="tabla" data-vista="todos" id="op-todos">Todos</button>
 				</div>
 			</div>
 
@@ -82,7 +97,7 @@
 
 			<section class="filtros">
 				<label class="buscador"><img src="assets/adm-buscar.svg" alt="" width="16" height="16"><input type="search" id="f-buscar" placeholder="Buscar por código, ej. BEB-GYM-01" autocomplete="off"></label>
-				<label class="filtro"><span>Tipo de punto:</span><select id="f-tipo"><option value="">Todos</option><option value="bebedero">Bebederos</option><option value="bano">Baños</option></select></label>
+				<label class="filtro"><span>Tipo de punto:</span><select id="f-tipo"><option value="">Todos</option><option value="bebedero">Bebederos</option><option value="bano">Baños (no incluidos en este despliegue)</option></select></label>
 				<label class="filtro"><span>Problema:</span><select id="f-problema"><option value="">Todos</option></select></label>
 				<label class="filtro"><span>Pabellón:</span><select id="f-pabellon"><option value="">Todos</option></select></label>
 				<label class="filtro"><span>Fecha:</span><select id="f-fecha"><option value="7">Últimos 7 días</option><option value="30" selected>Últimos 30 días</option><option value="90">Últimos 90 días</option><option value="">Todo el historial</option></select></label>
@@ -93,7 +108,7 @@
 					<i class="d-badge" id="f-badge" hidden></i>
 				</button>
 				<div class="d-velo" id="f-velo" hidden></div>
-				<div class="f-hoja" id="f-hoja" role="dialog" aria-label="Filtros de reportes" hidden>
+				<div class="f-hoja" id="f-hoja" role="dialog" aria-modal="true" aria-label="Filtros de reportes" hidden>
 					<div class="d-asa" aria-hidden="true"></div>
 					<p class="f-hoja-t">Filtros</p>
 					<p class="d-pop-t">Tipo de punto</p>
@@ -111,14 +126,16 @@
 				</div>
 			</section>
 
-			<section class="tabla" id="tabla">
+			<section class="tabla" id="tabla" role="tabpanel" aria-labelledby="op-abiertos" tabindex="0">
 				<div class="fila enc">
 					<span class="c-foto"></span><span class="c-punto">PUNTO</span><span class="c-prob">PROBLEMA</span>
 					<span class="c-ant">ANTIGÜEDAD</span><span class="c-cant">REPORTES</span><span class="c-erep">ESTADO DEL REPORTE</span>
 					<span class="c-epun">ESTADO DEL PUNTO</span><span class="c-fl"></span>
 				</div>
 				<div id="filas"></div>
-				<div class="estado-tabla" id="est-cargando" hidden>
+				<div id="paginacion-reportes"></div>
+				<div class="estado-tabla" id="est-cargando" role="status" aria-live="polite" hidden>
+					<p class="solo-lector">Cargando reportes…</p>
 					<div class="esqueleto"></div><div class="esqueleto"></div><div class="esqueleto"></div><div class="esqueleto"></div>
 				</div>
 				<div class="estado-tabla centro" id="est-vacio" hidden>
@@ -132,6 +149,7 @@
 					<p id="error-texto">Revisa tu conexión e inténtalo otra vez.</p>
 					<button type="button" class="btn-principal chico" id="btn-reintentar">Reintentar</button>
 				</div>
+				<p class="aviso-info" id="aviso-volumen" role="status" aria-live="polite" hidden></p>
 				<div class="pie-tabla"><span id="info-lista"></span></div>
 			</section>
 		</main>
@@ -143,11 +161,13 @@
 					<h1>Dashboard</h1>
 					<p class="d-sub" id="d-sub"><b id="d-sub-periodo"></b><span id="d-sub-act"></span></p>
 				</div>
-				<button type="button" class="btn-sec btn-csv" id="d-csv">
+				<button type="button" class="btn-sec btn-csv" id="d-csv" aria-describedby="d-csv-nota">
 					<svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 2v8m0 0L5 7m3 3 3-3M3 13h10" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-					Descargar datos (CSV)
+					Descargar CSV detallado de reportes
 				</button>
 			</div>
+			<p class="d-nota" id="d-csv-nota">Exporta reportes individuales del periodo y filtros seleccionados; no es el agregado RF-11 (seccion,clave,total). Este MVP no incluye mediciones fisicoquímicas (RF-08) ni baños en el despliegue actual.</p>
+			<p class="aviso-info" id="dash-aviso-volumen" role="status" aria-live="polite" hidden></p>
 
 			<div class="filtros" id="d-filtros">
 				<button type="button" class="btn-filtro-icono" id="d-filtros-icono" aria-haspopup="dialog" aria-expanded="false" aria-label="Filtros">
@@ -162,7 +182,7 @@
 					<select id="d-tipo" aria-label="Tipo de punto">
 						<option value="">Todos</option>
 						<option value="bebedero">Bebederos</option>
-						<option value="bano">Baños</option>
+						<option value="bano">Baños (no incluidos en este despliegue)</option>
 					</select>
 				</label>
 				<div class="d-fecha">
@@ -179,7 +199,7 @@
 							<select id="dh-tipo" aria-label="Tipo de punto">
 								<option value="">Todos</option>
 								<option value="bebedero">Bebederos</option>
-								<option value="bano">Baños</option>
+								<option value="bano">Baños (no incluidos en este despliegue)</option>
 							</select>
 						</div>
 						<p class="d-pop-t">Periodo</p>
@@ -235,7 +255,7 @@
 			<div id="dash-contenido" hidden>
 				<div class="d-kpis">
 					<div class="kpi" style="--ac:#1b2733"><i></i><b id="k-recibidos">0</b><strong>Reportes recibidos</strong><small id="k-recibidos-d"></small></div>
-					<div class="kpi" style="--ac:#f57c00"><i></i><b id="k-abiertos">0</b><strong>Abiertos</strong><small id="k-abiertos-d"></small></div>
+					<div class="kpi" style="--ac:#f57c00"><i></i><b id="dash-k-abiertos">0</b><strong>Abiertos</strong><small id="dash-k-abiertos-d"></small></div>
 					<div class="kpi" style="--ac:#2e7d32"><i></i><b id="k-resueltos">0</b><strong>Resueltos</strong><small id="k-resueltos-d"></small></div>
 					<div class="kpi" style="--ac:#1e88e5"><i></i><b id="k-tiempo">—</b><strong>Tiempo promedio de solución</strong><small id="k-tiempo-d"></small></div>
 					<div class="kpi" style="--ac:#c62828"><i></i><b id="k-fuera">0 de 0</b><strong>Puntos fuera de servicio</strong><small id="k-fuera-d"></small></div>
@@ -246,7 +266,7 @@
 						<svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M12 3s6 6.2 6 10.5A6 6 0 0 1 6 13.5C6 9.2 12 3 12 3Z" stroke="#1e88e5" stroke-width="1.8" stroke-linejoin="round"/></svg>
 					</div>
 					<h2>No hay reportes con estos filtros</h2>
-					<p id="vacio-texto"></p>
+					<p id="dash-vacio-texto"></p>
 					<div class="d-acc">
 						<button type="button" class="btn-sec" id="vacio-limpiar">Limpiar filtros</button>
 						<button type="button" class="btn-principal" id="vacio-3m">Ver últimos 3 meses</button>
@@ -264,6 +284,16 @@
 								<div class="d-tip" id="grafico-tip" hidden><b></b><span><i style="background:#1e88e5"></i>Recibidos <strong class="t-rec"></strong></span><span><i style="background:#00897b"></i>Resueltos <strong class="t-res"></strong></span></div>
 							</div>
 							<p class="d-ayuda">Toca un punto para ver los valores de esa semana.</p>
+							<details class="d-tabla-alternativa">
+								<summary>Ver datos del gráfico en tabla</summary>
+								<div class="d-tabla-scroll">
+									<table>
+										<caption class="solo-lector">Reportes recibidos y resueltos en el periodo seleccionado</caption>
+										<thead><tr><th scope="col">Periodo</th><th scope="col">Recibidos</th><th scope="col">Resueltos</th></tr></thead>
+										<tbody id="grafico-tabla"></tbody>
+									</table>
+								</div>
+							</details>
 						</section>
 						<section class="d-card">
 							<div class="d-bloque">
@@ -280,6 +310,7 @@
 								<div class="d-fila-e"><i style="background:#2e7d32"></i>Funciona<b id="e-func"></b></div>
 								<div class="d-fila-e"><i style="background:#f9a825"></i>Mantenimiento<b id="e-mant"></b></div>
 								<div class="d-fila-e"><i style="background:#c62828"></i>Fuera de servicio<b id="e-fuera"></b></div>
+								<div class="d-fila-e"><i style="background:#607d8b"></i>Estado desconocido<b id="e-desconocido"></b></div>
 							</div>
 						</section>
 					</div>
@@ -319,14 +350,15 @@
 			<div class="aviso-ok" id="ok-usuarios" role="status" hidden></div>
 
 			<section class="tabla" id="tabla-usuarios">
-				<div class="fila enc usr-fila"><span>CORREO</span><span>ROL</span><span>ÚLTIMO ACCESO</span><span></span></div>
+				<div class="fila enc usr-fila"><span>CORREO</span><span>ROL</span><span>ÚLTIMO ACCESO</span><span>ACCIONES</span></div>
 				<div id="filas-usuarios"></div>
+				<div id="paginacion-usuarios"></div>
 			</section>
 		</main>
 
 		<!-- Panel de detalle -->
 		<div class="velo" id="velo" hidden></div>
-		<aside class="drawer" id="drawer" aria-labelledby="dr-titulo" hidden>
+		<aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="dr-titulo" hidden>
 			<div class="dr-cuerpo">
 				<div class="dr-enc">
 					<div class="dr-tit"><h2 id="dr-titulo"></h2><p id="dr-sub"></p></div>
@@ -345,7 +377,7 @@
 						<i class="mm-b" style="left:40px;top:100px;width:200px;height:40px"></i>
 						<span class="mm-nombre" id="dr-pabellon"></span>
 						<img class="mm-pin" id="dr-pin" src="assets/pin-bebedero-fuera.svg" alt="" width="32" height="42">
-						<a class="mm-enlace" id="dr-mapa" href="#">Ver en el mapa →</a>
+						<a class="mm-enlace" id="dr-mapa" href="#">Ver bebedero en la grilla →</a>
 					</div>
 				</div>
 				<div class="dr-bloque" id="dr-hist-bloque">
@@ -354,12 +386,14 @@
 				</div>
 			</div>
 			<div class="dr-acciones">
+				<button type="button" class="btn-sec" id="dr-recargar" hidden>Recargar datos</button>
 				<label class="sel-punto">
 					<select id="dr-estado-punto" aria-label="Cambiar estado del punto"><option value="" hidden>Cambiar estado del punto</option><option value="ACTIVO">Funciona</option><option value="MANTENIMIENTO">Mantenimiento</option><option value="FUERA DE SERVICIO">Fuera de servicio</option></select>
 				</label>
 				<button type="button" class="btn-sec" id="dr-revision" hidden>Pasar a En revisión</button>
 				<button type="button" class="btn-principal" id="dr-resolver">Marcar resuelto</button>
 			</div>
+			<div class="aviso-info pie" id="dr-status" role="status" aria-live="polite" hidden></div>
 			<div class="aviso-error pie" id="dr-error" role="alert" hidden></div>
 		</aside>
 
@@ -371,15 +405,16 @@
 					<label class="campo"><span>Correo</span>
 						<input type="email" id="u-correo" placeholder="nombre@pucp.edu.pe" autocomplete="off" required>
 					</label>
-					<label class="campo"><span>Contraseña (mín. 8)</span>
+					<label class="campo"><span id="u-password-label">Contraseña (mín. 8)</span>
 						<div class="caja-pass">
-							<input type="password" id="u-password" autocomplete="new-password" minlength="8" required>
+							<input type="password" id="u-password" autocomplete="new-password" minlength="8">
 							<button type="button" id="u-ver-pass" aria-controls="u-password" aria-pressed="false">Mostrar</button>
 						</div>
 					</label>
 					<label class="campo"><span>Rol</span>
 						<select id="u-rol"><option value="USER">Mantenimiento</option><option value="ADMIN">Administrador</option></select>
 					</label>
+					<p class="usr-modal-ayuda" id="u-rol-ayuda" role="status" aria-live="polite" hidden>No puedes cambiar tu propio rol de administrador.</p>
 					<div class="aviso-error" id="u-error" role="alert" hidden></div>
 					<div class="dlg-acc">
 						<button type="button" class="btn-sec" id="u-cancelar">Cancelar</button>
@@ -389,13 +424,14 @@
 			</div>
 		</div>
 		<div class="velo dlg-velo" id="dlg-velo" hidden>
-			<div class="dlg" role="alertdialog" aria-labelledby="dlg-titulo">
+			<div class="dlg" role="alertdialog" aria-modal="true" aria-labelledby="dlg-titulo" aria-describedby="dlg-texto">
 				<h2 id="dlg-titulo"></h2>
 				<p id="dlg-texto"></p>
 				<ul class="dlg-lista" id="dlg-lista"></ul>
 				<label class="campo-dlg"><span>Estado del punto después</span>
 					<select id="dlg-estado"><option value="ACTIVO">Funciona</option><option value="MANTENIMIENTO">Mantenimiento</option><option value="FUERA DE SERVICIO">Fuera de servicio</option></select>
 				</label>
+				<p class="aviso-info" id="dlg-status" role="status" aria-live="polite" hidden></p>
 				<div class="aviso-error" id="dlg-error" role="alert" hidden></div>
 				<div class="dlg-acc">
 					<button type="button" class="btn-sec" id="dlg-cancelar">Cancelar</button>
@@ -403,11 +439,15 @@
 				</div>
 			</div>
 		</div>
+		</div>
 	</div>
 
 	<script src="config.js"></script>
 	<script src="dropdown.js"></script>
+	<script src="paginacion.js"></script>
+	<script src="confirmacion.js"></script>
 	<script src="admin.js"></script>
 	<script src="dashboard.js"></script>
+	<script src="sidebar.js"></script>
 </body>
 </html>

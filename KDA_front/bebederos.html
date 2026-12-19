@@ -2,90 +2,247 @@
 <html lang="es">
 <head>
 	<meta charset="UTF-8">
-	<meta name="viewport" content="width=device-width, initial-scale=1.0">
-	<title>KDA GOTA · Mapa de puntos (mantenimiento)</title>
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>KDA GOTA · Bebederos</title>
 	<link rel="preconnect" href="https://fonts.googleapis.com">
 	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 	<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
-	<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
-		integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
-	<link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css">
 	<link rel="stylesheet" href="topbar.css">
 	<link rel="stylesheet" href="admin.css">
 	<link rel="stylesheet" href="bebederos.css">
+	<link rel="stylesheet" href="paginacion.css">
+	<link rel="stylesheet" href="confirmacion.css">
 </head>
-<body class="bm-body">
-	<header class="barra">
-		<span class="logo"><img src="assets/adm-gota.svg" alt="" width="22" height="22"><b>KDA GOTA</b><i class="etiqueta">Mantenimiento</i></span>
-		<nav class="nav">
-			<a href="admin.html#reportes">Reportes</a>
-			<a href="admin.html#dashboard">Dashboard</a>
+<body class="app-layout bm-body">
+	<aside class="app-sidebar" id="app-sidebar" aria-label="Navegación principal">
+		<div class="app-sidebar-head">
+			<span class="app-brand"><img src="assets/adm-gota.svg" alt="" width="22" height="22"><span><b>KDA GOTA</b><small>Mantenimiento</small></span></span>
+			<button type="button" class="app-sidebar-close" id="app-menu-close">Cerrar</button>
+		</div>
+		<nav class="app-nav" aria-label="Secciones de mantenimiento">
+			<a href="admin.html#dashboard" id="nav-dashboard">Dashboard</a>
+			<a href="admin.html#reportes" id="nav-reportes">Reportes</a>
+			<a href="bebederos.html" id="nav-bebederos" aria-current="page">Bebederos</a>
 			<a href="admin.html#usuarios" id="nav-usuarios" hidden>Usuarios</a>
-			<a href="bebederos.html" class="activa" aria-current="page">Bebederos</a>
 		</nav>
-		<span class="espacio"></span>
-		<span class="usuario" id="sesion-correo"></span>
-		<button type="button" class="btn-salir" id="btn-salir"><span class="largo">Cerrar sesión</span><span class="corto">Salir</span></button>
-	</header>
+		<div class="app-session">
+			<span class="usuario" id="sesion-correo"></span>
+			<button type="button" class="btn-salir" id="btn-salir"><span class="largo">Cerrar sesión</span><span class="corto">Salir</span></button>
+		</div>
+	</aside>
+	<button type="button" class="app-sidebar-backdrop" id="app-sidebar-backdrop" aria-label="Cerrar navegación" hidden></button>
 
-	<div class="bm-main">
-		<aside class="bm-panel" id="bm-panel">
-			<div class="bm-handle" id="bm-handle" role="button" tabindex="0" aria-label="Mostrar u ocultar la lista"></div>
-			<p class="bm-sheet-t" id="bm-sheet-t"></p>
-			<div class="subnav" role="tablist">
-				<a href="bebederos.html" class="activa" role="tab" aria-selected="true">Mapa</a>
-				<a href="etiquetas.html" role="tab" aria-selected="false">Etiquetas QR</a>
-			</div>
+	<div class="app-main">
+		<header class="app-topbar">
+			<button type="button" class="app-menu-toggle" id="app-menu-toggle" aria-controls="app-sidebar" aria-expanded="false" aria-label="Abrir navegación">
+				<svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+				<span>Menú</span>
+			</button>
+			<span class="app-mobile-brand">KDA GOTA · Bebederos</span>
+		</header>
 
-			<div class="bm-enc">
-				<h1>Mapa de puntos</h1>
-				<p id="bm-conteo">Cargando…</p>
-			</div>
+		<main class="bm-content">
+			<header class="bm-heading">
+				<div>
+					<h1>Bebederos</h1>
+					<p>Consulta su estado, reportes abiertos y códigos QR.</p>
+				</div>
+				<button type="button" class="btn-principal bm-new-button" id="bm-create-open" hidden>Nuevo bebedero</button>
+			</header>
 
-			<div class="bm-filtros">
-				<label class="filtro bm-tipo"><span>Tipo de punto:</span>
-					<select id="bm-tipo" aria-label="Tipo de punto">
+			<p class="bm-summary" id="bm-summary" role="status" aria-live="polite">Cargando bebederos…</p>
+			<p class="aviso-info bm-notice" id="bm-notice" role="status" aria-live="polite" hidden></p>
+
+			<section class="bm-toolbar" aria-label="Búsqueda y filtros de bebederos">
+				<label class="bm-search">
+					<span>Buscar</span>
+					<input type="search" id="bm-search" placeholder="Código o pabellón" autocomplete="off">
+				</label>
+				<label class="filtro"><span>Estado:</span>
+					<select id="bm-filter-state" aria-label="Filtrar por estado operativo">
 						<option value="">Todos</option>
-						<option value="bebedero">Bebederos</option>
-						<option value="bano">Baños</option>
+						<option value="ACTIVO">Funciona</option>
+						<option value="MANTENIMIENTO">Mantenimiento</option>
+						<option value="FUERA DE SERVICIO">Fuera de servicio</option>
+						<option value="desconocido">Estado desconocido</option>
 					</select>
 				</label>
-				<div class="bm-chips" id="bm-chips">
-					<button type="button" class="chip c-func" data-f="funciona" aria-pressed="true"><i></i><span>Funciona · <b id="n-func">0</b></span></button>
-					<button type="button" class="chip c-mant" data-f="mantenimiento" aria-pressed="true"><i></i><span>Mantenimiento · <b id="n-mant">0</b></span></button>
-					<button type="button" class="chip c-fuera" data-f="fuera" aria-pressed="true"><i></i><span>Fuera de servicio · <b id="n-fuera">0</b></span></button>
-					<button type="button" class="chip c-rep" data-f="reporte" aria-pressed="false"><i></i><span>Con reporte abierto · <b id="n-rep">0</b></span></button>
+				<label class="filtro"><span>Pabellón:</span>
+					<select id="bm-filter-pavilion" aria-label="Filtrar por pabellón">
+						<option value="">Todos</option>
+					</select>
+				</label>
+				<label class="filtro"><span>Reportes:</span>
+					<select id="bm-filter-reports" aria-label="Filtrar por reportes abiertos">
+						<option value="">Todos</option>
+						<option value="yes">Con reportes abiertos</option>
+						<option value="no">Sin reportes abiertos</option>
+					</select>
+				</label>
+				<button type="button" class="btn-link" id="bm-clear-filters">Limpiar filtros</button>
+				<span class="bm-toolbar-spacer"></span>
+				<div class="bm-selection-actions" role="group" aria-label="Selección e impresión de códigos QR">
+					<button type="button" class="btn-link" id="bm-select-all" disabled>Seleccionar todo</button>
+					<button type="button" class="btn-principal chico" id="bm-print-selected" disabled>Imprimir QR seleccionados (0)</button>
+					<span class="bm-selection-count" id="bm-selection-count" role="status" aria-live="polite">0 seleccionados.</span>
+					<button type="button" class="btn-link" id="bm-clear-selection" disabled>Limpiar selección</button>
 				</div>
-			</div>
+			</section>
 
-			<hr class="bm-sep">
-			<p class="bm-lista-t" id="bm-lista-t">CON REPORTES ABIERTOS</p>
-			<div class="bm-lista" id="bm-lista" aria-live="polite"></div>
-		</aside>
-
-		<section class="bm-mapa" aria-label="Mapa del campus">
-			<div id="bm-el-mapa"></div>
-
-			<div class="bm-leyenda" id="bm-leyenda">
-				<button type="button" class="ley-btn" id="ley-btn" aria-expanded="false"><img src="assets/icono-info.svg" alt="" width="16" height="16"><span>Leyenda</span></button>
-				<div class="ley-caja" id="ley-caja" hidden>
-					<div class="ley-cab"><img src="assets/icono-info.svg" alt="" width="16" height="16"><b>Leyenda</b><button type="button" id="ley-cerrar" aria-label="Cerrar leyenda"><img src="assets/icono-cerrar.svg" alt="" width="14" height="14"></button></div>
-					<span class="pill punto func">Funciona</span>
-					<span class="pill punto mant">Mantenimiento</span>
-					<span class="pill punto fuera">Fuera de servicio</span>
-					<span class="ley-rep"><i class="rep-marca">!</i>Reporte activo</span>
-				</div>
-			</div>
-
-			<div class="bm-estado" id="bm-estado" hidden role="status"></div>
-		</section>
+			<p class="aviso-error bm-load-error" id="bm-load-error" role="alert" hidden></p>
+			<div class="bm-grid" id="bm-grid" aria-live="polite" aria-busy="true"></div>
+			<div id="bm-paginacion"></div>
+			<p class="bm-empty" id="bm-empty" role="status" hidden>No hay bebederos que coincidan con los filtros.</p>
+		</main>
 	</div>
 
-	<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
-		integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
-	<script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
+	<dialog class="bm-dialog bm-create-dialog" id="bm-create-dialog" role="dialog" aria-modal="true" aria-labelledby="bm-create-title">
+		<section class="bm-dialog-panel bm-create-panel">
+			<header class="bm-dialog-header">
+				<div>
+					<p>Gestión de bebederos</p>
+					<h2 id="bm-create-title">Nuevo bebedero</h2>
+				</div>
+				<button type="button" class="btn-sec bm-close" id="bm-create-close" aria-label="Cerrar formulario">Cerrar</button>
+			</header>
+			<form class="bm-create-form" id="bm-create-form" novalidate>
+				<div class="bm-create-fields">
+					<label class="campo" for="bm-create-code">
+						<span>Código del punto</span>
+						<input id="bm-create-code" name="codigo" type="text" placeholder="BEB-GYM-01" pattern="BEB-[A-Z0-9]+(-[A-Z0-9]+)*" maxlength="40" autocomplete="off" required>
+					</label>
+					<label class="campo" for="bm-create-pavilion">
+						<span>Pabellón o zona</span>
+						<select id="bm-create-pavilion" name="pabellon_id" data-native-dropdown required disabled>
+							<option value="">Cargando pabellones…</option>
+						</select>
+					</label>
+					<label class="campo" for="bm-create-state">
+						<span>Estado inicial</span>
+						<select id="bm-create-state" name="estado" data-native-dropdown required>
+							<option value="ACTIVO">Funciona</option>
+							<option value="MANTENIMIENTO">Mantenimiento</option>
+							<option value="FUERA_DE_SERVICIO">Fuera de servicio</option>
+						</select>
+					</label>
+					<label class="campo" for="bm-create-latitude">
+						<span>Latitud</span>
+						<input id="bm-create-latitude" name="latitud" type="number" step="any" min="-90" max="90" inputmode="decimal" required>
+					</label>
+					<label class="campo" for="bm-create-longitude">
+						<span>Longitud</span>
+						<input id="bm-create-longitude" name="longitud" type="number" step="any" min="-180" max="180" inputmode="decimal" required>
+					</label>
+				</div>
+				<section class="bm-create-photo" aria-labelledby="bm-create-photo-title">
+					<label class="campo" for="bm-create-photo-file">
+						<span id="bm-create-photo-title">Foto de referencia (opcional)</span>
+						<input id="bm-create-photo-file" type="file" accept="image/*" aria-describedby="bm-create-photo-help">
+					</label>
+					<p class="bm-create-photo-help" id="bm-create-photo-help">JPEG, PNG o WebP; máximo 5 MB. Se mostrará una vista previa, pero no se enviará al backend.</p>
+					<div class="bm-create-photo-preview" id="bm-create-photo-preview" hidden>
+						<img id="bm-create-photo-image" alt="Vista previa local de la foto de referencia">
+						<button type="button" class="btn-link" id="bm-create-photo-remove">Quitar foto</button>
+					</div>
+					<p class="bm-create-photo-error" id="bm-create-photo-error" role="alert" hidden></p>
+					<p class="bm-create-photo-status" id="bm-create-photo-status" role="status" aria-live="polite" hidden></p>
+				</section>
+				<p class="bm-create-error" id="bm-create-error" role="alert" hidden></p>
+				<p class="bm-create-status" id="bm-create-status" role="status" aria-live="polite" hidden></p>
+				<footer class="bm-create-actions">
+					<button type="button" class="btn-sec" id="bm-create-cancel">Cancelar</button>
+					<button type="submit" class="btn-principal" id="bm-create-submit" disabled>Crear bebedero</button>
+				</footer>
+			</form>
+		</section>
+	</dialog>
+
+	<dialog class="bm-dialog" id="bm-detail" aria-modal="true" aria-labelledby="bm-detail-title">
+		<section class="bm-dialog-panel">
+			<header class="bm-dialog-header">
+				<div>
+					<p>Detalle del punto</p>
+					<h2 id="bm-detail-title"></h2>
+				</div>
+				<button type="button" class="btn-sec bm-close" id="bm-detail-close">Cerrar</button>
+			</header>
+
+			<div class="bm-detail-content" id="bm-detail-content">
+				<section class="bm-detail-photo" aria-label="Foto de referencia">
+					<img id="bm-reference-photo" alt="" hidden>
+					<p id="bm-photo-fallback">Foto de referencia no disponible.</p>
+					<button type="button" class="btn-link" id="bm-photo-expand" hidden>Ampliar foto</button>
+					<p class="bm-photo-local-note" id="bm-photo-local-note" role="status" aria-live="polite" hidden></p>
+				</section>
+				<div class="bm-detail-columns">
+					<section class="bm-detail-card bm-qr-card" aria-labelledby="bm-qr-title">
+						<h3 id="bm-qr-title">Código QR</h3>
+						<img class="bm-qr-image" id="bm-qr-image" alt="" hidden>
+						<p id="bm-qr-fallback" class="bm-muted">Este bebedero no tiene un QR activo.</p>
+						<p class="bm-qr-url" id="bm-qr-url" hidden></p>
+						<div class="bm-qr-actions">
+							<button type="button" class="btn-sec" id="bm-qr-print" hidden>Imprimir QR</button>
+							<button type="button" class="btn-link" id="bm-qr-copy" hidden>Copiar código</button>
+						</div>
+						<p class="bm-qr-feedback" id="bm-qr-status" role="status" aria-live="polite" hidden></p>
+						<p class="bm-qr-feedback error" id="bm-qr-error" role="alert" hidden></p>
+					</section>
+					<section class="bm-detail-card bm-point-card" aria-labelledby="bm-point-title">
+						<h3 id="bm-point-title">Estado y ubicación</h3>
+						<dl class="bm-details">
+							<div><dt>Estado operativo</dt><dd id="bm-detail-state"></dd></div>
+							<div><dt>Pabellón</dt><dd id="bm-detail-pavilion"></dd></div>
+							<div><dt>Reportes abiertos</dt><dd id="bm-detail-reports"></dd></div>
+						</dl>
+						<a class="bm-maps-link" id="bm-maps-link" target="_blank" rel="noopener noreferrer" hidden>Ver ubicación en Google Maps</a>
+						<p class="aviso-info bm-state-permission" id="bm-state-permission" role="status" aria-live="polite" hidden>Solo una cuenta ADMIN puede cambiar el estado operativo de un bebedero.</p>
+						<section class="bm-state-editor" id="bm-state-editor" hidden>
+							<label class="campo">
+								<span>Cambiar estado operativo</span>
+								<select id="bm-state-select" aria-label="Cambiar estado operativo" data-native-dropdown>
+									<option value="" hidden>Estado desconocido</option>
+									<option value="ACTIVO">Funciona</option>
+									<option value="MANTENIMIENTO">Mantenimiento</option>
+									<option value="FUERA DE SERVICIO">Fuera de servicio</option>
+								</select>
+							</label>
+							<p class="bm-state-warning" id="bm-state-warning" role="alert" hidden></p>
+							<p class="bm-state-hint" id="bm-state-hint" role="status" aria-live="polite" hidden>Selecciona un estado diferente al actual para habilitar Guardar.</p>
+							<p class="aviso-error" id="bm-state-error" role="alert" tabindex="-1" hidden></p>
+							<p class="aviso-info" id="bm-state-status" role="status" aria-live="polite" tabindex="-1" hidden></p>
+							<button type="button" class="btn-sec" id="bm-state-reload" hidden>Recargar estado</button>
+							<button type="button" class="btn-principal" id="bm-state-save">Guardar estado</button>
+						</section>
+					</section>
+				</div>
+			</div>
+
+			<section class="bm-photo-viewer" id="bm-photo-viewer" aria-label="Foto ampliada" hidden>
+				<div class="bm-photo-viewer-header">
+					<p id="bm-photo-viewer-title">Foto de referencia</p>
+					<div class="bm-photo-viewer-actions">
+						<button type="button" class="bm-photo-viewer-action" id="bm-photo-viewer-edit" aria-controls="bm-photo-edit-file">Editar foto</button>
+						<button type="button" class="bm-photo-viewer-action" id="bm-photo-viewer-revert" hidden>Restaurar original</button>
+						<button type="button" class="bm-photo-viewer-action" id="bm-photo-viewer-close">Cerrar</button>
+					</div>
+				</div>
+				<img id="bm-photo-viewer-image" alt="" hidden>
+				<p id="bm-photo-viewer-fallback" hidden>No se pudo mostrar la foto de referencia.</p>
+				<p class="bm-photo-local-note" id="bm-photo-edit-note" role="status" aria-live="polite">JPEG, PNG o WebP; máximo 5 MB. La edición es una vista previa local y no se guarda en el servidor.</p>
+				<p class="bm-photo-edit-error" id="bm-photo-edit-error" role="alert" hidden></p>
+				<p class="bm-photo-edit-status" id="bm-photo-edit-status" role="status" aria-live="polite" hidden></p>
+			</section>
+		</section>
+	</dialog>
+	<input id="bm-photo-edit-file" type="file" accept="image/*" hidden aria-label="Seleccionar nueva foto de referencia">
+
+	<div class="bm-print-root" id="bm-print-root" hidden aria-hidden="true"></div>
+
 	<script src="config.js"></script>
 	<script src="dropdown.js"></script>
+	<script src="paginacion.js"></script>
+	<script src="confirmacion.js"></script>
 	<script src="bebederos.js"></script>
+	<script src="sidebar.js"></script>
 </body>
 </html>
