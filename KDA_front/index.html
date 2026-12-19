@@ -16,7 +16,7 @@
 	<div class="app" id="app">
 		<aside class="panel" id="panel">
 			<div class="barra-sup">
-			<div class="logo"><img src="assets/icono-gota-logo.svg" alt="" width="18" height="22"><span>KDA GOTA</span></div>
+			<div class="logo"><img src="assets/icon.png" alt="" width="55" height="55"><span>KDA GOTA</span></div>
 
 			<div class="buscador-wrap">
 				<label class="buscador">
@@ -29,10 +29,10 @@
 
 			<div class="chips" id="chips">
 				<button type="button" class="chip activo" data-tipo="Bebederos" aria-pressed="true">
-					<img id="chip-gota" src="assets/icono-gota-blanca.svg" alt="" width="11" height="14"><span>Bebederos</span>
+					<span>Bebederos</span>
 				</button>
 				<button type="button" class="chip" data-tipo="Baños" aria-pressed="false">
-					<b class="wc">WC</b><span>Baños</span>
+					<span>Baños</span>
 				</button>
 			</div>
 
@@ -47,13 +47,25 @@
 
 				<article class="ficha" id="ficha" hidden>
 					<div class="asa" aria-hidden="true"></div>
+					<div class="ficha-foto" id="ficha-foto">
+						<div class="ficha-foto-contenido" id="ficha-foto-contenido" hidden>
+							<img id="ficha-imagen" alt="" decoding="async" hidden>
+							<button type="button" class="ficha-foto-ampliar" id="ficha-foto-ampliar"
+								aria-label="Ampliar foto del bebedero" hidden disabled>
+								<img src="assets/icono-buscar.svg" alt="" width="20" height="20">
+							</button>
+						</div>
+						<span id="ficha-foto-fallback">Foto de referencia no disponible</span>
+					</div>
+					<p class="ficha-ubicacion-label">Ubicación</p>
+					<h2 id="ficha-titulo"></h2>
 					<div class="etiquetas">
 						<span class="tag tag-tipo" id="ficha-tipo"></span>
-						<span class="tag tag-estado" id="ficha-estado"></span>
+						<span class="tag tag-estado desconocido" id="ficha-estado">
+							<i class="estado-semaforo" aria-hidden="true"></i>
+							<span id="ficha-estado-texto">Estado no disponible</span>
+						</span>
 					</div>
-					<h2 id="ficha-titulo"></h2>
-					<p class="ficha-desc" id="ficha-desc"></p>
-					<div class="foto" id="ficha-foto"><img src="assets/icono-gota-foto.svg" alt="" width="27" height="34"><span>Foto del bebedero</span></div>
 					<button type="button" class="btn-principal" id="btn-reportar">Reportar problema</button>
 				</article>
 			</div>
@@ -77,10 +89,27 @@
 					<div class="ley-fila"><img src="assets/punto-funciona.svg" alt="" width="8" height="8"> Funciona</div>
 					<div class="ley-fila"><img src="assets/punto-mantenimiento.svg" alt="" width="8" height="8"> Mantenimiento</div>
 					<div class="ley-fila"><img src="assets/punto-fuera.svg" alt="" width="8" height="8"> Fuera de servicio</div>
+					<div class="ley-fila"><img src="assets/punto-desconocido.svg" alt="" width="8" height="8"> Estado no disponible</div>
 				</div>
 			</div>
 		</main>
 	</div>
+
+	<dialog class="visor-foto" id="visor-foto" aria-modal="true" aria-labelledby="visor-foto-titulo">
+		<section class="visor-foto-panel">
+			<header class="visor-foto-cabecera">
+				<div>
+					<h2 id="visor-foto-titulo">Foto de referencia</h2>
+					<p id="visor-foto-ubicacion"></p>
+				</div>
+				<button type="button" class="visor-foto-cerrar" id="visor-foto-cerrar">Cerrar</button>
+			</header>
+			<div class="visor-foto-vista">
+				<img id="visor-foto-imagen" alt="" hidden>
+				<p id="visor-foto-fallback" hidden>No se pudo mostrar esta foto.</p>
+			</div>
+		</section>
+	</dialog>
 
 	<!-- Diálogo: reportar problema -->
 	<div class="velo" id="velo" hidden>

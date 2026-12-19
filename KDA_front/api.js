@@ -12,7 +12,7 @@
 
 	// Convierte un bebedero del API al punto que dibuja el mapa.
 	function mapearBebedero(b) {
-		const nombre = (b.pabellon && b.pabellon.nombre) || `Bebedero #${b.id}`;
+		const nombre = (b.pabellon && b.pabellon.nombre) || "Campus PUCP";
 		return {
 			id: b.id, // id numérico real del backend (se usa al reportar)
 			title: `Bebedero - ${nombre}`,
@@ -20,7 +20,7 @@
 			lat: b.latitud,
 			lng: b.longitud,
 			tipo: "Bebederos",
-			estado: ESTADO_BACKEND_A_FRONT[b.estado] || "operativo",
+			estado: ESTADO_BACKEND_A_FRONT[b.estado] || "desconocido",
 			ubicacion: nombre,
 			ultimoReporte: b.updatedAt ? String(b.updatedAt).slice(0, 10) : "—",
 			reportes: Array.isArray(b.reportes) ? b.reportes.length : 0
@@ -32,6 +32,13 @@
 		if (!res.ok) throw new Error(`API bebederos respondió ${res.status}`);
 		const json = await res.json();
 		return (json.data || []).map(mapearBebedero);
+	}
+
+	async function getBebedero(id) {
+		const res = await fetch(`${API_BASE}/api/v1/bebederos/${encodeURIComponent(id)}`);
+		const json = await res.json().catch(() => ({}));
+		if (!res.ok) throw new Error(json.error || `API bebedero respondió ${res.status}`);
+		return json.data;
 	}
 
 	// Crea un reporte real en el backend.
@@ -70,5 +77,5 @@
 		return (json.data || []).map(c => ({ codigo: String(c.codigo).toUpperCase(), bebedero_id: c.bebedero_id, activo: c.activo !== false }));
 	}
 
-	window.KDA_API = { API_BASE, getBebederos, crearReporte, getCodigos };
+	window.KDA_API = { API_BASE, getBebederos, getBebedero, crearReporte, getCodigos };
 })();
