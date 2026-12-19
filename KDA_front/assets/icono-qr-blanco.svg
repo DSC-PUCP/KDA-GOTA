@@ -1,0 +1,13 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="icono/qr" clip-path="url(#clip0_0_4)">
+<path id="Vector" d="M2.8 1.6H5.2C5.86274 1.6 6.4 2.13726 6.4 2.8V5.2C6.4 5.86274 5.86274 6.4 5.2 6.4H2.8C2.13726 6.4 1.6 5.86274 1.6 5.2V2.8C1.6 2.13726 2.13726 1.6 2.8 1.6Z" stroke-width="1.6" stroke="white"/>
+<path id="Vector_2" d="M10.8 1.6H13.2C13.8627 1.6 14.4 2.13726 14.4 2.8V5.2C14.4 5.86274 13.8627 6.4 13.2 6.4H10.8C10.1373 6.4 9.6 5.86274 9.6 5.2V2.8C9.6 2.13726 10.1373 1.6 10.8 1.6Z" stroke-width="1.6" stroke="white"/>
+<path id="Vector_3" d="M2.8 9.6H5.2C5.86274 9.6 6.4 10.1373 6.4 10.8V13.2C6.4 13.8627 5.86274 14.4 5.2 14.4H2.8C2.13726 14.4 1.6 13.8627 1.6 13.2V10.8C1.6 10.1373 2.13726 9.6 2.8 9.6Z" stroke-width="1.6" stroke="white"/>
+<path id="Vector_4" d="M9.6 9.6H11.6V11.6H9.6V9.6ZM12.4 12.4H14.4V14.4H12.4V12.4ZM9.6 13.2H11.2V14.4H9.6V13.2ZM13.2 9.6H14.4V11.2H13.2V9.6Z" fill="white"/>
+</g>
+<defs>
+<clipPath id="clip0_0_4">
+<rect width="16" height="16" fill="white"/>
+</clipPath>
+</defs>
+</svg>

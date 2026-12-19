@@ -66,6 +66,13 @@ app.get('/api/v1/health', (req, res) => {
 // a propósito: cada carácter de la URL densifica el código impreso.
 app.get('/q/:codigo', resolverCodigo);
 
+// El QR redirige a /bebederos/:id; esa pantalla vive en el mapa (index.html), que
+// abre la ficha del punto con ?punto=<id>.
+app.get('/bebederos/:id', (req, res) => {
+    if (!/^\d+$/.test(req.params.id)) return res.status(404).end();
+    res.redirect(302, `/?punto=${req.params.id}&qr=1`);
+});
+
 // Servir el frontend en el mismo origen que la API (index.html en "/", reporte.html, etc.)
 app.use(express.static(FRONT_DIR));
 

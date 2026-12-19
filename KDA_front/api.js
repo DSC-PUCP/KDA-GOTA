@@ -36,24 +36,39 @@
 
 	// Crea un reporte real en el backend.
 	// { bebedero_id, tipoProblema, descripcion, correo }
-	async function crearReporte({ bebedero_id, tipoProblema, descripcion, correo }) {
-		const body = {
+	// Con foto se envía multipart (campo "foto"); sin foto, JSON como antes.
+	async function crearReporte({ bebedero_id, tipoProblema, descripcion, correo, foto }) {
+		const campos = {
 			tipo: "PENDIENTE",
 			estado: tipoProblema,                 // Reporte.estado guarda el tipo de problema
 			fecha_revision: new Date().toISOString(),
-			observacion: descripcion,
-			correo_reporte: correo || null,
-			bebedero_id: Number(bebedero_id)
+			bebedero_id: String(Number(bebedero_id))
 		};
-		const res = await fetch(`${API_BASE}/api/v1/reportes`, {
-			method: "POST",
-			headers: { "Content-Type": "application/json" },
-			body: JSON.stringify(body)
-		});
+		if (descripcion) campos.observacion = descripcion;
+		if (correo) campos.correo_reporte = correo;
+		const opts = { method: "POST" };
+		if (foto) {
+			const fd = new FormData();
+			Object.entries(campos).forEach(([k, v]) => fd.append(k, v));
+			fd.append("foto", foto);
+			opts.body = fd;
+		} else {
+			opts.headers = { "Content-Type": "application/json" };
+			opts.body = JSON.stringify({ ...campos, bebedero_id: Number(bebedero_id) });
+		}
+		const res = await fetch(`${API_BASE}/api/v1/reportes`, opts);
 		const json = await res.json().catch(() => ({}));
 		if (!res.ok) throw new Error(json.error || `API reportes respondió ${res.status}`);
 		return json.data;
 	}
 
-	window.KDA_API = { API_BASE, getBebederos, crearReporte };
+	// Códigos de las etiquetas QR (lectura pública): [{ codigo, bebedero_id, activo }]
+	async function getCodigos() {
+		const res = await fetch(`${API_BASE}/api/v1/codigos`);
+		if (!res.ok) throw new Error(`API códigos respondió ${res.status}`);
+		const json = await res.json();
+		return (json.data || []).map(c => ({ codigo: String(c.codigo).toUpperCase(), bebedero_id: c.bebedero_id, activo: c.activo !== false }));
+	}
+
+	window.KDA_API = { API_BASE, getBebederos, crearReporte, getCodigos };
 })();

@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<title>KDA GOTA · Mapa de puntos (mantenimiento)</title>
+	<link rel="preconnect" href="https://fonts.googleapis.com">
+	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+	<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+	<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+		integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+	<link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css">
+	<link rel="stylesheet" href="topbar.css">
+	<link rel="stylesheet" href="admin.css">
+	<link rel="stylesheet" href="bebederos.css">
+</head>
+<body class="bm-body">
+	<header class="barra">
+		<span class="logo"><img src="assets/adm-gota.svg" alt="" width="22" height="22"><b>KDA GOTA</b><i class="etiqueta">Mantenimiento</i></span>
+		<nav class="nav">
+			<a href="admin.html#reportes">Reportes</a>
+			<a href="admin.html#dashboard">Dashboard</a>
+			<a href="admin.html#usuarios" id="nav-usuarios" hidden>Usuarios</a>
+			<a href="bebederos.html" class="activa" aria-current="page">Bebederos</a>
+		</nav>
+		<span class="espacio"></span>
+		<span class="usuario" id="sesion-correo"></span>
+		<button type="button" class="btn-salir" id="btn-salir"><span class="largo">Cerrar sesión</span><span class="corto">Salir</span></button>
+	</header>
+
+	<div class="bm-main">
+		<aside class="bm-panel" id="bm-panel">
+			<div class="bm-handle" id="bm-handle" role="button" tabindex="0" aria-label="Mostrar u ocultar la lista"></div>
+			<p class="bm-sheet-t" id="bm-sheet-t"></p>
+			<div class="subnav" role="tablist">
+				<a href="bebederos.html" class="activa" role="tab" aria-selected="true">Mapa</a>
+				<a href="etiquetas.html" role="tab" aria-selected="false">Etiquetas QR</a>
+			</div>
+
+			<div class="bm-enc">
+				<h1>Mapa de puntos</h1>
+				<p id="bm-conteo">Cargando…</p>
+			</div>
+
+			<div class="bm-filtros">
+				<label class="filtro bm-tipo"><span>Tipo de punto:</span>
+					<select id="bm-tipo" aria-label="Tipo de punto">
+						<option value="">Todos</option>
+						<option value="bebedero">Bebederos</option>
+						<option value="bano">Baños</option>
+					</select>
+				</label>
+				<div class="bm-chips" id="bm-chips">
+					<button type="button" class="chip c-func" data-f="funciona" aria-pressed="true"><i></i><span>Funciona · <b id="n-func">0</b></span></button>
+					<button type="button" class="chip c-mant" data-f="mantenimiento" aria-pressed="true"><i></i><span>Mantenimiento · <b id="n-mant">0</b></span></button>
+					<button type="button" class="chip c-fuera" data-f="fuera" aria-pressed="true"><i></i><span>Fuera de servicio · <b id="n-fuera">0</b></span></button>
+					<button type="button" class="chip c-rep" data-f="reporte" aria-pressed="false"><i></i><span>Con reporte abierto · <b id="n-rep">0</b></span></button>
+				</div>
+			</div>
+
+			<hr class="bm-sep">
+			<p class="bm-lista-t" id="bm-lista-t">CON REPORTES ABIERTOS</p>
+			<div class="bm-lista" id="bm-lista" aria-live="polite"></div>
+		</aside>
+
+		<section class="bm-mapa" aria-label="Mapa del campus">
+			<div id="bm-el-mapa"></div>
+
+			<div class="bm-leyenda" id="bm-leyenda">
+				<button type="button" class="ley-btn" id="ley-btn" aria-expanded="false"><img src="assets/icono-info.svg" alt="" width="16" height="16"><span>Leyenda</span></button>
+				<div class="ley-caja" id="ley-caja" hidden>
+					<div class="ley-cab"><img src="assets/icono-info.svg" alt="" width="16" height="16"><b>Leyenda</b><button type="button" id="ley-cerrar" aria-label="Cerrar leyenda"><img src="assets/icono-cerrar.svg" alt="" width="14" height="14"></button></div>
+					<span class="pill punto func">Funciona</span>
+					<span class="pill punto mant">Mantenimiento</span>
+					<span class="pill punto fuera">Fuera de servicio</span>
+					<span class="ley-rep"><i class="rep-marca">!</i>Reporte activo</span>
+				</div>
+			</div>
+
+			<div class="bm-estado" id="bm-estado" hidden role="status"></div>
+		</section>
+	</div>
+
+	<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+		integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+	<script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
+	<script src="config.js"></script>
+	<script src="dropdown.js"></script>
+	<script src="bebederos.js"></script>
+</body>
+</html>
