@@ -3,39 +3,246 @@
 <head>
 	<meta charset="UTF-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1.0">
-	<title>Mapa campus PUCP - Bebederos</title>
+	<title>KDA GOTA · Mapa de bebederos</title>
+	<link rel="preconnect" href="https://fonts.googleapis.com">
+	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+	<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
 	<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
 		integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+	<link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css">
 	<link rel="stylesheet" href="style.css">
 </head>
 <body>
-	<header class="barra-sup">
-		<a href="https://www.pucp.edu.pe/" class="logo" target="_blank" rel="noopener">
-			<img src="https://s3.amazonaws.com/files.pucp.edu.pe/pucp-general/img-header/mapa_campus.svg" alt="Mapa campus PUCP" />
-		</a>
-		<span class="barra-titulo">Mapa del campus &middot; Bebederos</span>
-	</header>
+	<div class="app" id="app">
+		<aside class="panel" id="panel">
+			<div class="barra-sup">
+			<div class="logo"><img src="assets/icono-gota-logo.svg" alt="" width="18" height="22"><span>KDA GOTA</span></div>
 
-	<section class="caja-mapa">
-		<div id="el-mapa"></div>
-
-		<div class="filtro-mapa" id="panel">
-			<div class="panel-head">
-				<input type="text" id="buscador" class="form-control" placeholder="Buscar lugar... (ej. Biblioteca)" autocomplete="off">
-				<ul id="sugerencias" class="sugerencias"></ul>
+			<div class="buscador-wrap">
+				<label class="buscador">
+					<img src="assets/icono-buscar.svg" alt="" width="18" height="18">
+					<input type="search" id="buscador" placeholder="Buscar bebedero o baño" autocomplete="off">
+				</label>
+				<ul class="sugerencias" id="sugerencias" hidden></ul>
 			</div>
-			<div class="panel-body">
-				<div class="panel-titulo">
-					<h3>Búsqueda avanzada</h3>
-					<button id="toggle-todos" type="button">Mostrar/ocultar todo</button>
+			</div>
+
+			<div class="chips" id="chips">
+				<button type="button" class="chip activo" data-tipo="Bebederos" aria-pressed="true">
+					<img id="chip-gota" src="assets/icono-gota-blanca.svg" alt="" width="11" height="14"><span>Bebederos</span>
+				</button>
+				<button type="button" class="chip" data-tipo="Baños" aria-pressed="false">
+					<b class="wc">WC</b><span>Baños</span>
+				</button>
+			</div>
+
+			<hr>
+
+			<div class="contenido" id="contenido">
+				<div class="vacio" id="vacio">
+					<div class="vacio-icono" id="vacio-icono"><img src="assets/icono-gota-azul-grande.svg" alt="" width="22" height="28"></div>
+					<h2 id="vacio-titulo">Elige un punto en el mapa</h2>
+					<p id="vacio-texto">Verás si funciona, dónde está y podrás reportar un problema.</p>
 				</div>
-				<div id="filtros" class="filtros"></div>
+
+				<article class="ficha" id="ficha" hidden>
+					<div class="asa" aria-hidden="true"></div>
+					<div class="etiquetas">
+						<span class="tag tag-tipo" id="ficha-tipo"></span>
+						<span class="tag tag-estado" id="ficha-estado"></span>
+					</div>
+					<h2 id="ficha-titulo"></h2>
+					<p class="ficha-desc" id="ficha-desc"></p>
+					<div class="foto" id="ficha-foto"><img src="assets/icono-gota-foto.svg" alt="" width="27" height="34"><span>Foto del bebedero</span></div>
+					<button type="button" class="btn-principal" id="btn-reportar">Reportar problema</button>
+				</article>
+			</div>
+		</aside>
+
+		<button type="button" class="btn-plegar" id="btn-plegar" aria-label="Plegar panel" aria-expanded="true">
+			<img src="assets/icono-plegar.svg" alt="" width="18" height="18">
+		</button>
+
+		<button type="button" class="btn-qr" id="btn-qr">
+			<img src="assets/icono-qr-blanco.svg" alt="" width="20" height="20"><span>Escanear QR</span>
+		</button>
+
+		<main class="mapa-wrap">
+			<div id="el-mapa"></div>
+			<div class="leyenda-wrap">
+				<button type="button" class="leyenda-btn" id="leyenda-btn" aria-expanded="false">
+					<img src="assets/icono-info.svg" alt="" width="16" height="16"><span>Leyenda</span>
+				</button>
+				<div class="leyenda-card" id="leyenda-card" hidden>
+					<div class="ley-fila"><img src="assets/punto-funciona.svg" alt="" width="8" height="8"> Funciona</div>
+					<div class="ley-fila"><img src="assets/punto-mantenimiento.svg" alt="" width="8" height="8"> Mantenimiento</div>
+					<div class="ley-fila"><img src="assets/punto-fuera.svg" alt="" width="8" height="8"> Fuera de servicio</div>
+				</div>
+			</div>
+		</main>
+	</div>
+
+	<!-- Diálogo: reportar problema -->
+	<div class="velo" id="velo" hidden>
+		<form class="dialogo" id="form-reporte" role="dialog" aria-modal="true" aria-labelledby="dlg-titulo" novalidate>
+			<div id="dlg-form">
+				<header class="dlg-enc">
+					<div>
+						<h2 id="dlg-titulo">Reportar problema</h2>
+						<p id="dlg-sub"></p>
+					</div>
+					<button type="button" class="dlg-cerrar" id="dlg-cerrar" aria-label="Cerrar">
+						<img class="ic-cerrar" src="assets/icono-cerrar.svg" alt="" width="16" height="16">
+						<img class="ic-volver" src="assets/icono-volver.svg" alt="" width="20" height="20">
+					</button>
+				</header>
+
+				<h3>¿Qué pasa?</h3>
+				<div class="opciones" id="opciones" role="radiogroup" aria-label="Tipo de problema">
+					<button type="button" class="opcion" role="radio" aria-checked="false" data-valor="FUGA">Fuga de agua</button>
+					<button type="button" class="opcion" role="radio" aria-checked="false" data-valor="AGUA_TURBIA">Agua turbia</button>
+					<button type="button" class="opcion" role="radio" aria-checked="false" data-valor="MAL_OLOR">Mal olor</button>
+					<button type="button" class="opcion" role="radio" aria-checked="false" data-valor="MAL_SABOR">Mal sabor</button>
+					<button type="button" class="opcion" role="radio" aria-checked="false" data-valor="FUERA_DE_SERVICIO">Fuera de servicio</button>
+					<button type="button" class="opcion" role="radio" aria-checked="false" data-valor="OTRO">Otro</button>
+				</div>
+				<p class="error-msg" id="err-tipo" role="alert" hidden>Elige un problema para poder enviar.</p>
+
+				<div class="dlg-cols">
+					<div class="col">
+						<div class="lbl"><b>Foto</b> <span>(opcional)</span></div>
+						<label class="subir" id="subir">
+							<input type="file" id="foto" accept="image/jpeg,image/png,image/webp" hidden>
+							<img id="foto-prev" alt="Vista previa de la foto" hidden>
+							<span class="subir-txt">
+								<img class="ic-camara" src="assets/icono-camara.svg" alt="" width="26" height="22">
+								<b class="t-esc">Subir una foto</b><b class="t-mov">Toca para tomar una foto</b>
+								<small class="t-esc">JPG o PNG, hasta 5 MB</small><small class="t-mov">Ayuda a que lo arreglen más rápido</small>
+							</span>
+						</label>
+						<p class="error-msg" id="err-foto" role="alert" hidden></p>
+					</div>
+					<div class="col">
+						<div class="lbl"><b>Comentario</b> <span>(opcional)</span></div>
+						<textarea id="comentario" maxlength="200" placeholder="Cuéntanos más, por ejemplo: &quot;el agua sale con olor&quot;"></textarea>
+						<p class="contador" id="contador">0/200</p>
+					</div>
+				</div>
+
+				<button type="button" class="link-correo" id="link-correo">+ Avisarme por correo cuando lo arreglen (opcional)</button>
+				<div id="correo-wrap" hidden>
+					<div class="correo-info">
+						<b>Correo PUCP <span>(opcional)</span></b>
+						<p>Si lo dejas, mantenimiento podrá avisarte cuando se resuelva este problema. No se muestra públicamente y solo se usa para eso.</p>
+					</div>
+					<input type="email" id="correo" placeholder="codigo@pucp.edu.pe" autocomplete="email">
+					<p class="error-msg" id="err-correo" role="alert" hidden>Escribe un correo válido.</p>
+				</div>
+
+				<p class="error-envio" id="err-envio" role="alert" hidden></p>
+
+				<div class="dlg-acciones">
+					<button type="button" class="btn-sec" id="dlg-cancelar">Cancelar</button>
+					<button type="submit" class="btn-principal" id="btn-enviar">Enviar reporte</button>
+				</div>
+				<p class="nota"><span class="t-esc">Sin login. </span>Tu reporte es anónimo.</p>
+			</div>
+
+			<div class="dlg-ok" id="dlg-ok" hidden>
+				<div class="ok-icono"><img src="assets/icono-check.svg" alt="" width="28" height="28"></div>
+				<h2>¡Gracias, ya avisamos!</h2>
+				<p>Mantenimiento ya tiene tu reporte.</p>
+				<div class="ok-resumen">
+					<img id="ok-pin" src="assets/pin-bebedero-funciona.svg" alt="" width="24" height="31">
+					<div><b id="ok-nombre"></b><span id="ok-detalle"></span></div>
+				</div>
+				<button type="button" class="btn-principal" id="ok-cerrar">Volver al mapa</button>
+			</div>
+		</form>
+	</div>
+
+
+	<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+	<!-- Hoja de error al enviar -->
+	<div class="hoja-wrap" id="hoja-error" hidden>
+		<div class="hoja" role="alertdialog" aria-labelledby="hoja-error-t">
+			<div class="hoja-icono"><img src="assets/icono-error.svg" alt="" width="34" height="34"></div>
+			<h2 id="hoja-error-t">No se pudo enviar</h2>
+			<p>Inténtalo de nuevo. Revisa tu conexión; lo que escribiste no se perdió.</p>
+			<button type="button" class="btn-principal" id="hoja-reintentar">Reintentar</button>
+			<button type="button" class="link-gris" id="hoja-cancelar">Cancelar</button>
+		</div>
+	</div>
+
+	<!-- Escanear QR -->
+	<section class="pantalla oscura" id="pan-qr" data-estado="buscando" hidden>
+		<video id="qr-video" playsinline muted></video>
+		<div class="qr-luz"></div>
+		<div class="pan-int">
+			<header class="pan-enc">
+				<button type="button" class="btn-volver" data-cerrar="pan-qr" aria-label="Volver"><img src="assets/icono-volver-blanco.svg" alt="" width="20" height="20"></button>
+				<h2>Escanear QR</h2>
+			</header>
+
+			<div class="qr-visor" id="qr-visor">
+				<img class="qr-ejemplo" src="assets/qr-ejemplo.svg" alt="" width="120" height="120">
+				<span class="qr-linea"></span>
+				<span class="qr-ok"><img src="assets/icono-check-blanco.svg" alt="" width="30" height="30"></span>
+			</div>
+
+			<div class="qr-textos">
+				<h3 id="qr-titulo">Apunta al QR del punto</h3>
+				<p id="qr-sub">Está en la etiqueta GOTA pegada junto al bebedero o en la puerta del baño.</p>
+			</div>
+
+			<div class="qr-sinpermiso">
+				<div class="qr-bloq"><img src="assets/icono-camara-bloqueada.svg" alt="" width="44" height="40"></div>
+				<h3>La cámara está bloqueada</h3>
+				<p>Para escanear, permite el acceso a la cámara en los ajustes de tu navegador. También puedes escribir el código.</p>
+			</div>
+
+			<div class="pan-pie">
+				<span class="qr-aviso" id="qr-aviso"><img src="assets/icono-qr-blanco.svg" alt="" width="16" height="16"><span id="qr-aviso-txt">Se abre la ficha del punto con su estado</span></span>
+				<button type="button" class="btn-principal" id="qr-permitir">Permitir cámara</button>
+				<button type="button" class="link-claro" id="qr-manual">Escribir el código a mano</button>
 			</div>
 		</div>
 	</section>
 
+	<!-- Escribir el código a mano -->
+	<section class="pantalla" id="pan-codigo" hidden>
+		<div class="pan-int">
+			<header class="pan-enc">
+				<button type="button" class="btn-volver" data-cerrar="pan-codigo" aria-label="Volver"><img src="assets/icono-volver.svg" alt="" width="20" height="20"></button>
+				<h2>Escribir el código</h2>
+			</header>
+			<p class="pan-desc">Lo encuentras debajo del QR, en la etiqueta GOTA del punto.</p>
+			<div class="ejemplo"><span>Ejemplo:</span> <b id="codigo-ejemplo">BEB-GYM-01</b></div>
+			<label class="lbl-campo" for="codigo-input">Código del punto</label>
+			<input type="text" id="codigo-input" class="campo-codigo" autocomplete="off" autocapitalize="characters" spellcheck="false">
+			<p class="codigo-res" id="codigo-res" hidden></p>
+			<div class="pan-pie-claro"><button type="button" class="btn-principal" id="codigo-continuar" disabled>Continuar</button></div>
+		</div>
+	</section>
+
+	<!-- Código QR no registrado -->
+	<section class="pantalla" id="pan-qr-error" hidden>
+		<div class="pan-int centrado">
+			<div class="qr-err-icono"><img src="assets/icono-qr-gris.svg" alt="" width="44" height="44"><span><img src="assets/icono-x.svg" alt="" width="14" height="14"></span></div>
+			<h2 id="qr-err-titulo">Este código no está registrado</h2>
+			<p id="qr-err-txt">La etiqueta que escaneaste ya no está activa. Igual puedes reportar: busca el punto en el mapa.</p>
+			<div class="pan-pie-claro">
+				<button type="button" class="btn-principal" id="qr-err-mapa">Ir al mapa</button>
+				<button type="button" class="link-azul" id="qr-err-otro">Escanear otro código</button>
+			</div>
+		</div>
+	</section>
+
+
 	<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
 		integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+	<script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
 	<script src="config.js"></script>
 	<script src="api.js"></script>
 	<script src="app.js"></script>

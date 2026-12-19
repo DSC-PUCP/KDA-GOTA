@@ -4,11 +4,14 @@
 	<meta charset="UTF-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1.0">
 	<title>Etiquetas QR de bebederos - KDA GOTA</title>
+	<link rel="stylesheet" href="topbar.css">
 	<style>
 		* { box-sizing: border-box; }
 		body { margin: 0; font-family: "Segoe UI", Arial, sans-serif; background: #eef1f6; color: #222; }
-		.barra { background: #0033a0; color: #fff; padding: 16px 22px; font-size: 18px; font-weight: 600; }
 		.panel { max-width: 900px; margin: 22px auto 0; padding: 0 18px; }
+		.subnav { display: inline-flex; gap: 4px; padding: 4px; border-radius: 12px; background: #e6ecf2; margin-bottom: 18px; }
+		.subnav a { padding: 8px 14px; border-radius: 9px; font-size: 14px; font-weight: 600; color: #5b6b7a; text-decoration: none; }
+		.subnav a.activa { background: #fff; color: #1b2733; font-weight: 800; box-shadow: 0 2px 8px rgba(20, 51, 89, .06); }
 		.panel h1 { font-size: 19px; margin: 0 0 4px; color: #0a3d62; }
 		.panel p { color: #666; font-size: 14px; margin: 0 0 14px; line-height: 1.5; }
 		.btn { background: #0033a0; color: #fff; border: none; padding: 11px 20px; border-radius: 8px;
@@ -34,7 +37,7 @@
 
 		@media print {
 			/* Solo se imprimen las etiquetas: fuera barra, instrucciones y botón. */
-			.barra, .panel, .estado { display: none !important; }
+			.barra, .panel, .estado, .subnav { display: none !important; }
 			body { background: #fff; }
 			@page { size: A4 portrait; margin: 8mm; }
 			.hoja { max-width: none; margin: 0; padding: 0; gap: 4mm;
@@ -47,9 +50,24 @@
 	</style>
 </head>
 <body>
-	<div class="barra">💧 Etiquetas QR de bebederos &middot; PUCP</div>
+	<header class="barra">
+		<span class="logo"><img src="assets/adm-gota.svg" alt="" width="22" height="22"><b>KDA GOTA</b><i class="etiqueta">Mantenimiento</i></span>
+		<nav class="nav">
+			<a href="admin.html">Reportes</a>
+			<a href="admin.html#dashboard">Dashboard</a>
+			<a href="admin.html#usuarios" id="nav-usuarios" hidden>Usuarios</a>
+			<a href="bebederos.html" class="activa" aria-current="page">Bebederos</a>
+		</nav>
+		<span class="espacio"></span>
+		<span class="usuario" id="sesion-correo"></span>
+		<button type="button" class="btn-salir" id="btn-salir"><span class="largo">Cerrar sesión</span><span class="corto">Salir</span></button>
+	</header>
 
 	<div class="panel">
+		<div class="subnav" role="tablist">
+			<a href="bebederos.html" role="tab" aria-selected="false">Mapa</a>
+			<a href="etiquetas.html" class="activa" role="tab" aria-selected="true">Etiquetas QR</a>
+		</div>
 		<h1>Etiquetas para pegar en los bebederos</h1>
 		<p>Cada etiqueta lleva el QR de <b>un</b> bebedero: al escanearlo se abre el
 		formulario de reporte ya identificado, sin que la persona tenga que buscarlo
@@ -67,6 +85,14 @@
 		const API_BASE = (window.KDA_CONFIG && window.KDA_CONFIG.API_BASE) || "";
 		const hoja = document.getElementById("hoja");
 		const estado = document.getElementById("estado");
+
+		// Barra compartida con el panel: misma sesión (sessionStorage de admin.js).
+		document.getElementById("sesion-correo").textContent = sessionStorage.getItem("kda_correo") || "";
+		document.getElementById("nav-usuarios").hidden = sessionStorage.getItem("kda_rol") !== "ADMIN";
+		document.getElementById("btn-salir").addEventListener("click", () => {
+			["kda_token", "kda_correo", "kda_rol"].forEach((k) => sessionStorage.removeItem(k));
+			location.href = "admin.html";
+		});
 
 		document.getElementById("btn-imprimir").addEventListener("click", () => window.print());
 

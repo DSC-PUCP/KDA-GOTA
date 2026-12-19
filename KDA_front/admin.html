@@ -1,487 +1,413 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-	<meta charset="UTF-8">
-	<meta name="viewport" content="width=device-width, initial-scale=1.0">
-	<title>Panel de reportes - KDA GOTA</title>
-	<style>
-		* { box-sizing: border-box; }
-		body { margin: 0; font-family: "Segoe UI", Arial, sans-serif; background: #eef1f6; color: #222; }
-		.barra { background: #0033a0; color: #fff; padding: 14px 22px; display: flex;
-			align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-		.barra .marca { font-size: 17px; font-weight: 600; }
-		.barra .sesion { font-size: 13px; display: flex; align-items: center; gap: 12px; }
-		.salir { background: rgba(255,255,255,.16); color: #fff; border: none; padding: 7px 14px;
-			border-radius: 6px; font-size: 13px; cursor: pointer; }
-		.salir:hover { background: rgba(255,255,255,.28); }
-
-		.cont { max-width: 1180px; margin: 0 auto; padding: 22px 18px 50px; }
-
-		/* --- Login --- */
-		.login { max-width: 380px; margin: 60px auto; background: #fff; border-radius: 12px;
-			box-shadow: 0 4px 20px rgba(0,0,0,.12); padding: 30px 26px; }
-		.login h1 { font-size: 19px; margin: 0 0 6px; color: #0a3d62; }
-		.login p.sub { color: #666; font-size: 13px; margin: 0 0 18px; }
-		label { display: block; font-weight: 600; font-size: 13px; margin: 12px 0 6px; }
-		input, select, textarea { width: 100%; padding: 9px 11px; border: 1px solid #ccc;
-			border-radius: 6px; font-size: 14px; font-family: inherit; background: #fff; }
-		input:focus, select:focus { outline: none; border-color: #0033a0; }
-		.btn { background: #0033a0; color: #fff; border: none; padding: 11px 18px; border-radius: 8px;
-			font-size: 14px; font-weight: 600; cursor: pointer; }
-		.btn:hover { background: #00257a; }
-		.btn:disabled { background: #9aa5bb; cursor: not-allowed; }
-		.btn.ancho { width: 100%; margin-top: 20px; }
-		.aviso { display: none; background: #fdecea; border: 1px solid #f3c4bf; color: #a5342a;
-			border-radius: 8px; padding: 10px 12px; font-size: 13px; margin: 14px 0 0; }
-		.aviso.visible { display: block; }
-
-		/* --- Contadores --- */
-		.tarjetas { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-			gap: 12px; margin-bottom: 18px; }
-		.tarjeta { background: #fff; border-radius: 10px; padding: 15px 16px;
-			box-shadow: 0 1px 6px rgba(0,0,0,.07); border-left: 4px solid #0033a0; }
-		.tarjeta .n { font-size: 27px; font-weight: 700; color: #0a3d62; line-height: 1.1; }
-		.tarjeta .t { font-size: 12px; color: #666; margin-top: 3px; text-transform: uppercase;
-			letter-spacing: .4px; }
-		.tarjeta.pendiente { border-left-color: #e8a33d; }
-		.tarjeta.revision  { border-left-color: #3d8fe8; }
-		.tarjeta.resuelto  { border-left-color: #2e9e3f; }
-
-		.bloque { background: #fff; border-radius: 10px; box-shadow: 0 1px 6px rgba(0,0,0,.07);
-			padding: 16px 18px; margin-bottom: 18px; }
-		.bloque h2 { font-size: 14px; margin: 0 0 12px; color: #0a3d62;
-			text-transform: uppercase; letter-spacing: .4px; }
-
-		.ranking { list-style: none; margin: 0; padding: 0; }
-		.ranking li { display: flex; justify-content: space-between; gap: 10px; font-size: 13px;
-			padding: 7px 0; border-bottom: 1px solid #eef1f6; }
-		.ranking li:last-child { border-bottom: none; }
-		.ranking .cant { font-weight: 700; color: #0033a0; white-space: nowrap; }
-
-		.filtros { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
-			gap: 12px; align-items: end; }
-		.filtros label { margin-top: 0; }
-
-		/* --- Tabla --- */
-		.tabla-scroll { overflow-x: auto; }
-		table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 900px; }
-		th { text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: .4px;
-			color: #666; padding: 9px 10px; border-bottom: 2px solid #eef1f6; white-space: nowrap; }
-		td { padding: 10px; border-bottom: 1px solid #f2f4f8; vertical-align: top; }
-		tr:hover td { background: #fafbfd; }
-		td.obs { max-width: 260px; color: #444; }
-		td.contacto { font-size: 12px; color: #666; word-break: break-all; }
-		.fecha { white-space: nowrap; color: #666; font-size: 12px; }
-		.lugar { font-weight: 600; color: #0a3d62; }
-		td select { font-size: 12px; padding: 5px 7px; min-width: 130px; }
-		.guardando { font-size: 11px; color: #888; margin-top: 3px; display: block; min-height: 13px; }
-		.guardando.ok { color: #2e9e3f; }
-		.guardando.mal { color: #c0392b; }
-
-		.vacio { text-align: center; color: #888; font-size: 14px; padding: 26px 0; }
-		.paginacion { display: flex; align-items: center; justify-content: center; gap: 14px;
-			margin-top: 16px; font-size: 13px; color: #555; }
-		.paginacion button { background: #fff; border: 1px solid #ccd3e0; padding: 7px 14px;
-			border-radius: 6px; cursor: pointer; font-size: 13px; }
-		.paginacion button:disabled { color: #bbb; cursor: not-allowed; }
-		.oculto { display: none !important; }
-	</style>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>KDA GOTA · Mantenimiento</title>
+	<link rel="preconnect" href="https://fonts.googleapis.com">
+	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+	<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+	<link rel="stylesheet" href="topbar.css">
+	<link rel="stylesheet" href="admin.css">
 </head>
 <body>
-	<div class="barra">
-		<span class="marca">💧 Panel de reportes &middot; KDA GOTA</span>
-		<span class="sesion oculto" id="sesion">
-			<span id="sesion-correo"></span>
-			<button class="salir" id="btn-salir">Cerrar sesión</button>
-		</span>
+
+	<!-- ========== Acceso ========== -->
+	<div id="vista-login" class="vista-login">
+		<header class="barra barra-login">
+			<span class="logo"><img src="assets/adm-gota.svg" alt="" width="22" height="22"><b>KDA GOTA</b></span>
+		</header>
+		<main class="login-centro">
+			<form class="login-card" id="form-login" novalidate>
+				<div class="login-icono"><img src="assets/adm-gota-azul.svg" alt="" width="28" height="28"></div>
+				<div class="login-enc">
+					<h1>Acceso de mantenimiento</h1>
+					<p>Entra con tu cuenta PUCP para ver y atender los reportes.</p>
+				</div>
+				<label class="campo">
+					<span>Correo</span>
+					<input type="email" id="correo" placeholder="nombre@pucp.edu.pe" autocomplete="username" required>
+				</label>
+				<label class="campo">
+					<span>Contraseña</span>
+					<div class="caja-pass">
+						<input type="password" id="password" placeholder="Tu contraseña" autocomplete="current-password" required>
+						<button type="button" id="btn-ver-pass">Mostrar</button>
+					</div>
+				</label>
+				<div class="aviso-error" id="aviso-login" role="alert" hidden></div>
+				<button type="submit" class="btn-principal" id="btn-entrar">Entrar</button>
+				<p class="login-nota">Solo personal autorizado. Si necesitas una cuenta, pídesela a un administrador.</p>
+			</form>
+		</main>
 	</div>
 
-	<!-- Login -->
-	<div class="login" id="login">
-		<h1>Acceso de mantenimiento</h1>
-		<p class="sub">Solo personal autorizado. Si necesitas una cuenta, pídesela a un administrador.</p>
-		<form id="form-login" novalidate>
-			<label for="correo">Correo</label>
-			<input type="email" id="correo" autocomplete="username" required>
+	<!-- ========== Panel ========== -->
+	<div id="vista-panel" hidden>
+		<header class="barra">
+			<span class="logo"><img src="assets/adm-gota.svg" alt="" width="22" height="22"><b>KDA GOTA</b><i class="etiqueta">Mantenimiento</i></span>
+			<nav class="nav">
+				<a href="#reportes" id="nav-reportes" class="activa" aria-current="page">Reportes</a>
+				<a href="#dashboard" id="nav-dashboard">Dashboard</a>
+				<a href="#usuarios" id="nav-usuarios" hidden>Usuarios</a>
+				<a href="bebederos.html">Bebederos</a>
+			</nav>
+			<span class="espacio"></span>
+			<span class="usuario" id="sesion-correo"></span>
+			<button type="button" class="btn-salir" id="btn-salir"><span class="largo">Cerrar sesión</span><span class="corto">Salir</span></button>
+		</header>
 
-			<label for="password">Contraseña</label>
-			<input type="password" id="password" autocomplete="current-password" required>
-
-			<button type="submit" class="btn ancho" id="btn-entrar">Entrar</button>
-			<div class="aviso" id="aviso-login" role="alert"></div>
-		</form>
-	</div>
-
-	<!-- Panel -->
-	<div class="cont oculto" id="panel">
-		<div class="tarjetas" id="tarjetas"></div>
-
-		<div class="bloque">
-			<h2>Bebederos con más reportes</h2>
-			<ul class="ranking" id="ranking"></ul>
-		</div>
-
-		<div class="bloque">
-			<h2>Filtros</h2>
-			<div class="filtros">
+		<main class="contenido" id="vista-reportes">
+			<div class="encabezado">
 				<div>
-					<label for="f-tipo">Estado del reporte</label>
-					<select id="f-tipo">
+					<h1>Reportes</h1>
+				</div>
+				<div class="selector" id="selector-vista" role="tablist">
+					<button type="button" data-vista="abiertos" class="on" id="op-abiertos">Abiertos</button>
+					<button type="button" data-vista="resueltos">Resueltos</button>
+					<button type="button" data-vista="todos">Todos</button>
+				</div>
+			</div>
+
+			<section class="resumen" id="resumen">
+				<div class="kpi"><i style="background:#1b2733"></i><b id="k-abiertos">–</b><strong>Abiertos</strong><small id="k-abiertos-sub">&nbsp;</small></div>
+				<div class="kpi"><i style="background:#f57c00"></i><b id="k-pend">–</b><strong>Pendientes</strong><small>Sin atender aún</small></div>
+				<div class="kpi"><i style="background:#1e88e5"></i><b id="k-rev">–</b><strong>En revisión</strong><small>Alguien ya los vio</small></div>
+				<div class="kpi"><i style="background:#2e7d32"></i><b id="k-res">–</b><strong>Resueltos esta semana</strong><small id="k-res-sub">&nbsp;</small></div>
+				<div class="top">
+					<div class="top-enc"><strong>Puntos con más reportes (30 días)</strong></div>
+					<ul id="top-lista"></ul>
+				</div>
+			</section>
+
+			<section class="filtros">
+				<label class="buscador"><img src="assets/adm-buscar.svg" alt="" width="16" height="16"><input type="search" id="f-buscar" placeholder="Buscar por código, ej. BEB-GYM-01" autocomplete="off"></label>
+				<label class="filtro"><span>Tipo de punto:</span><select id="f-tipo"><option value="">Todos</option><option value="bebedero">Bebederos</option><option value="bano">Baños</option></select></label>
+				<label class="filtro"><span>Problema:</span><select id="f-problema"><option value="">Todos</option></select></label>
+				<label class="filtro"><span>Pabellón:</span><select id="f-pabellon"><option value="">Todos</option></select></label>
+				<label class="filtro"><span>Fecha:</span><select id="f-fecha"><option value="7">Últimos 7 días</option><option value="30" selected>Últimos 30 días</option><option value="90">Últimos 90 días</option><option value="">Todo el historial</option></select></label>
+				<span class="espacio"></span>
+				<button type="button" class="link" id="btn-limpiar">Limpiar filtros</button>
+				<button type="button" class="btn-filtro-icono" id="f-icono" aria-haspopup="dialog" aria-expanded="false" aria-label="Filtros">
+					<svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M3 5h14M6 10h8M8.5 15h3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+					<i class="d-badge" id="f-badge" hidden></i>
+				</button>
+				<div class="d-velo" id="f-velo" hidden></div>
+				<div class="f-hoja" id="f-hoja" role="dialog" aria-label="Filtros de reportes" hidden>
+					<div class="d-asa" aria-hidden="true"></div>
+					<p class="f-hoja-t">Filtros</p>
+					<p class="d-pop-t">Tipo de punto</p>
+					<select id="fh-tipo" aria-label="Tipo de punto"></select>
+					<p class="d-pop-t">Problema</p>
+					<select id="fh-problema" aria-label="Problema"></select>
+					<p class="d-pop-t">Pabellón</p>
+					<select id="fh-pabellon" aria-label="Pabellón"></select>
+					<p class="d-pop-t">Fecha</p>
+					<select id="fh-fecha" aria-label="Fecha"></select>
+					<div class="f-hoja-acc">
+						<button type="button" class="btn-sec" id="fh-limpiar">Limpiar</button>
+						<button type="button" class="btn-principal" id="fh-aplicar">Aplicar</button>
+					</div>
+				</div>
+			</section>
+
+			<section class="tabla" id="tabla">
+				<div class="fila enc">
+					<span class="c-foto"></span><span class="c-punto">PUNTO</span><span class="c-prob">PROBLEMA</span>
+					<span class="c-ant">ANTIGÜEDAD</span><span class="c-cant">REPORTES</span><span class="c-erep">ESTADO DEL REPORTE</span>
+					<span class="c-epun">ESTADO DEL PUNTO</span><span class="c-fl"></span>
+				</div>
+				<div id="filas"></div>
+				<div class="estado-tabla" id="est-cargando" hidden>
+					<div class="esqueleto"></div><div class="esqueleto"></div><div class="esqueleto"></div><div class="esqueleto"></div>
+				</div>
+				<div class="estado-tabla centro" id="est-vacio" hidden>
+					<div class="est-icono ok">✓</div>
+					<h2 id="vacio-titulo">Todo al día</h2>
+					<p id="vacio-texto">No hay reportes abiertos con esos filtros.</p>
+				</div>
+				<div class="estado-tabla centro" id="est-error" hidden>
+					<div class="est-icono mal">!</div>
+					<h2>No pudimos cargar los reportes</h2>
+					<p id="error-texto">Revisa tu conexión e inténtalo otra vez.</p>
+					<button type="button" class="btn-principal chico" id="btn-reintentar">Reintentar</button>
+				</div>
+				<div class="pie-tabla"><span id="info-lista"></span></div>
+			</section>
+		</main>
+
+		<!-- Usuarios (solo ADMIN) -->
+		<main class="contenido" id="vista-dashboard" hidden>
+			<div class="encabezado">
+				<div>
+					<h1>Dashboard</h1>
+					<p class="d-sub" id="d-sub"><b id="d-sub-periodo"></b><span id="d-sub-act"></span></p>
+				</div>
+				<button type="button" class="btn-sec btn-csv" id="d-csv">
+					<svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 2v8m0 0L5 7m3 3 3-3M3 13h10" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+					Descargar datos (CSV)
+				</button>
+			</div>
+
+			<div class="filtros" id="d-filtros">
+				<button type="button" class="btn-filtro-icono" id="d-filtros-icono" aria-haspopup="dialog" aria-expanded="false" aria-label="Filtros">
+					<svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M3 5h14M6 10h8M8.5 15h3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+					<i class="d-badge" id="d-badge" hidden></i>
+				</button>
+				<span class="d-resumen" id="d-resumen"></span>
+				<label class="filtro"><span>Pabellón:</span>
+					<select id="d-pabellon" aria-label="Pabellón"><option value="">Todos</option></select>
+				</label>
+				<label class="filtro"><span>Tipo de punto:</span>
+					<select id="d-tipo" aria-label="Tipo de punto">
 						<option value="">Todos</option>
-						<option value="PENDIENTE">Pendiente</option>
-						<option value="REVISION">En revisión</option>
-						<option value="RESUELTO">Resuelto</option>
+						<option value="bebedero">Bebederos</option>
+						<option value="bano">Baños</option>
 					</select>
+				</label>
+				<div class="d-fecha">
+					<button type="button" class="filtro d-fecha-btn" id="d-fecha-btn" aria-haspopup="dialog" aria-expanded="false">
+						<span>Fecha:</span><b id="d-fecha-nombre">Últimos 3 meses</b><small id="d-fecha-rango"></small>
+					</button>
+					<div class="d-velo" id="d-velo" hidden></div>
+					<div class="d-pop" id="d-fecha-pop" role="dialog" aria-label="Filtros del dashboard" hidden>
+						<div class="d-asa" aria-hidden="true"></div>
+						<div class="d-pop-movil">
+							<p class="d-pop-t">Pabellón</p>
+							<select id="dh-pabellon" aria-label="Pabellón"><option value="">Todos</option></select>
+							<p class="d-pop-t">Tipo de punto</p>
+							<select id="dh-tipo" aria-label="Tipo de punto">
+								<option value="">Todos</option>
+								<option value="bebedero">Bebederos</option>
+								<option value="bano">Baños</option>
+							</select>
+						</div>
+						<p class="d-pop-t">Periodo</p>
+						<label class="d-op"><input type="radio" name="d-per" value="7d"><span>Últimos 7 días</span></label>
+						<label class="d-op"><input type="radio" name="d-per" value="30d"><span>Últimos 30 días</span></label>
+						<label class="d-op"><input type="radio" name="d-per" value="3m" checked><span>Últimos 3 meses</span></label>
+						<label class="d-op"><input type="radio" name="d-per" value="ciclo"><span id="d-lbl-ciclo">Este ciclo</span></label>
+						<label class="d-op"><input type="radio" name="d-per" value="todo"><span>Todo el historial</span></label>
+						<label class="d-op"><input type="radio" name="d-per" value="custom"><span>Personalizado</span></label>
+						<div class="d-rango" id="d-rango" hidden>
+							<label>Desde<input type="date" id="d-desde"></label>
+							<label>Hasta<input type="date" id="d-hasta"></label>
+						</div>
+						<p class="aviso-error" id="d-pop-error" role="alert" hidden></p>
+						<div class="d-pop-acc">
+							<button type="button" class="btn-sec" id="d-pop-cancelar">Cancelar</button>
+							<button type="button" class="btn-principal" id="d-pop-aplicar">Aplicar</button>
+						</div>
+					</div>
 				</div>
+				<button type="button" class="btn-link" id="d-limpiar">Limpiar filtros</button>
+				<span class="espacio"></span>
+				<span class="d-act" id="d-actualizado"></span>
+			</div>
+
+			<div class="dash-estado" id="dash-cargando" hidden aria-live="polite">
+				<div class="d-kpis">
+					<div class="kpi kpi-sk"><i class="sk" style="width:28px;height:4px"></i><i class="sk" style="width:64px;height:28px;margin:6px 0"></i><i class="sk" style="width:80%;height:10px"></i><i class="sk" style="width:95%;height:10px"></i></div><div class="kpi kpi-sk"><i class="sk" style="width:28px;height:4px"></i><i class="sk" style="width:64px;height:28px;margin:6px 0"></i><i class="sk" style="width:80%;height:10px"></i><i class="sk" style="width:95%;height:10px"></i></div><div class="kpi kpi-sk"><i class="sk" style="width:28px;height:4px"></i><i class="sk" style="width:64px;height:28px;margin:6px 0"></i><i class="sk" style="width:80%;height:10px"></i><i class="sk" style="width:95%;height:10px"></i></div><div class="kpi kpi-sk"><i class="sk" style="width:28px;height:4px"></i><i class="sk" style="width:64px;height:28px;margin:6px 0"></i><i class="sk" style="width:80%;height:10px"></i><i class="sk" style="width:95%;height:10px"></i></div><div class="kpi kpi-sk"><i class="sk" style="width:28px;height:4px"></i><i class="sk" style="width:64px;height:28px;margin:6px 0"></i><i class="sk" style="width:80%;height:10px"></i><i class="sk" style="width:95%;height:10px"></i></div>
+				</div>
+				<div class="d-fila d-fila-1">
+					<div class="d-card d-sk"><i class="sk" style="width:30%;height:14px"></i><i class="sk" style="width:16%;height:10px;margin-bottom:10px"></i><i class="sk" style="width:100%;height:150px"></i></div>
+					<div class="d-card d-sk"><i class="sk" style="width:38%;height:14px"></i><i class="sk" style="width:22%;height:10px;margin-bottom:10px"></i><i class="sk" style="width:100%;height:10px"></i><i class="sk" style="width:86%;height:10px"></i><i class="sk" style="width:100%;height:10px"></i><i class="sk" style="width:92%;height:10px"></i><i class="sk" style="width:100%;height:10px"></i><i class="sk" style="width:70%;height:10px"></i></div>
+				</div>
+				<div class="d-fila d-fila-2">
+					<div class="d-card d-sk"><i class="sk" style="width:38%;height:14px"></i><i class="sk" style="width:22%;height:10px;margin-bottom:10px"></i><i class="sk" style="width:100%;height:10px"></i><i class="sk" style="width:86%;height:10px"></i><i class="sk" style="width:100%;height:10px"></i><i class="sk" style="width:92%;height:10px"></i><i class="sk" style="width:100%;height:10px"></i><i class="sk" style="width:70%;height:10px"></i></div>
+					<div class="d-card d-sk"><i class="sk" style="width:38%;height:14px"></i><i class="sk" style="width:22%;height:10px;margin-bottom:10px"></i><i class="sk" style="width:100%;height:10px"></i><i class="sk" style="width:86%;height:10px"></i><i class="sk" style="width:100%;height:10px"></i><i class="sk" style="width:92%;height:10px"></i><i class="sk" style="width:100%;height:10px"></i><i class="sk" style="width:70%;height:10px"></i></div>
+				</div>
+				<p class="d-cargando-t">Cargando dashboard…</p>
+			</div>
+
+			<div id="dash-error" hidden role="alert">
+				<div class="d-kpis">
+					<div class="kpi" style="--ac:#1b2733"><i></i><b>—</b><strong>Reportes recibidos</strong><small>Sin datos</small></div><div class="kpi" style="--ac:#f57c00"><i></i><b>—</b><strong>Abiertos</strong><small>Sin datos</small></div><div class="kpi" style="--ac:#2e7d32"><i></i><b>—</b><strong>Resueltos</strong><small>Sin datos</small></div><div class="kpi" style="--ac:#1e88e5"><i></i><b>—</b><strong>Tiempo promedio de solución</strong><small>Sin datos</small></div><div class="kpi" style="--ac:#c62828"><i></i><b>—</b><strong>Puntos fuera de servicio</strong><small>Sin datos</small></div>
+				</div>
+				<div class="d-card d-centro">
+					<div class="d-icono err" aria-hidden="true">!</div>
+					<h2>No pudimos cargar el dashboard</h2>
+					<p id="dash-error-texto">Puede ser un problema de conexión o del servidor. Tus filtros se mantienen; vuelve a intentarlo en unos segundos.</p>
+					<button type="button" class="btn-principal" id="dash-reintentar">Reintentar</button>
+				</div>
+			</div>
+
+			<div id="dash-contenido" hidden>
+				<div class="d-kpis">
+					<div class="kpi" style="--ac:#1b2733"><i></i><b id="k-recibidos">0</b><strong>Reportes recibidos</strong><small id="k-recibidos-d"></small></div>
+					<div class="kpi" style="--ac:#f57c00"><i></i><b id="k-abiertos">0</b><strong>Abiertos</strong><small id="k-abiertos-d"></small></div>
+					<div class="kpi" style="--ac:#2e7d32"><i></i><b id="k-resueltos">0</b><strong>Resueltos</strong><small id="k-resueltos-d"></small></div>
+					<div class="kpi" style="--ac:#1e88e5"><i></i><b id="k-tiempo">—</b><strong>Tiempo promedio de solución</strong><small id="k-tiempo-d"></small></div>
+					<div class="kpi" style="--ac:#c62828"><i></i><b id="k-fuera">0 de 0</b><strong>Puntos fuera de servicio</strong><small id="k-fuera-d"></small></div>
+				</div>
+
+				<div class="d-card d-centro" id="dash-vacio" hidden>
+					<div class="d-icono" aria-hidden="true">
+						<svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M12 3s6 6.2 6 10.5A6 6 0 0 1 6 13.5C6 9.2 12 3 12 3Z" stroke="#1e88e5" stroke-width="1.8" stroke-linejoin="round"/></svg>
+					</div>
+					<h2>No hay reportes con estos filtros</h2>
+					<p id="vacio-texto"></p>
+					<div class="d-acc">
+						<button type="button" class="btn-sec" id="vacio-limpiar">Limpiar filtros</button>
+						<button type="button" class="btn-principal" id="vacio-3m">Ver últimos 3 meses</button>
+					</div>
+				</div>
+
+				<div id="dash-graficos">
+					<div class="d-fila d-fila-1">
+						<section class="d-card">
+							<div class="d-cab">
+								<div><h2>Reportes en el tiempo</h2><p id="sub-tiempo">Por semana</p></div>
+								<div class="d-leyenda"><span><i style="background:#1e88e5"></i>Recibidos</span><span><i style="background:#00897b"></i>Resueltos</span></div>
+							</div>
+							<div class="d-grafico" id="grafico">
+								<div class="d-tip" id="grafico-tip" hidden><b></b><span><i style="background:#1e88e5"></i>Recibidos <strong class="t-rec"></strong></span><span><i style="background:#00897b"></i>Resueltos <strong class="t-res"></strong></span></div>
+							</div>
+							<p class="d-ayuda">Toca un punto para ver los valores de esa semana.</p>
+						</section>
+						<section class="d-card">
+							<div class="d-bloque">
+								<div class="d-cab2"><h2>Estado de los reportes</h2><span id="n-reportes"></span></div>
+								<div class="d-apilada" id="barra-reportes"></div>
+								<div class="d-fila-e"><i style="background:#f57c00"></i>Pendiente<b id="e-pend"></b></div>
+								<div class="d-fila-e"><i style="background:#1e88e5"></i>En revisión<b id="e-rev"></b></div>
+								<div class="d-fila-e"><i style="background:#2e7d32"></i>Resuelto<b id="e-res"></b></div>
+							</div>
+							<hr>
+							<div class="d-bloque">
+								<div class="d-cab2"><h2>Estado de los puntos</h2><span id="n-puntos"></span></div>
+								<div class="d-apilada" id="barra-puntos"></div>
+								<div class="d-fila-e"><i style="background:#2e7d32"></i>Funciona<b id="e-func"></b></div>
+								<div class="d-fila-e"><i style="background:#f9a825"></i>Mantenimiento<b id="e-mant"></b></div>
+								<div class="d-fila-e"><i style="background:#c62828"></i>Fuera de servicio<b id="e-fuera"></b></div>
+							</div>
+						</section>
+					</div>
+
+					<div class="d-fila d-fila-2">
+						<section class="d-card">
+							<div class="d-cab"><div><h2>Reportes por tipo de problema</h2><p id="sub-problema"></p></div></div>
+							<div class="d-barras" id="barras-problema"></div>
+						</section>
+						<section class="d-card">
+							<div class="d-cab"><div><h2>Reportes por pabellón</h2><p>Dónde se concentran los reportes</p></div></div>
+							<div class="d-barras" id="barras-pabellon"></div>
+						</section>
+					</div>
+
+					<section class="d-card">
+						<div class="d-cab">
+							<div><h2>Puntos con más reportes</h2><p>En el periodo elegido</p></div>
+							<a href="#reportes" class="btn-link" id="top-ver">Ver en Reportes</a>
+						</div>
+						<div class="top-cab"><span>#</span><span>PUNTO</span><span>REPORTES</span><span>PROBLEMA MÁS FRECUENTE</span><span>ÚLTIMO REPORTE</span><span>ESTADO DEL PUNTO</span></div>
+						<div id="top-filas"></div>
+					</section>
+				</div>
+			</div>
+		</main>
+
+		<main class="contenido" id="vista-usuarios" hidden>
+			<div class="encabezado">
 				<div>
-					<label for="f-problema">Tipo de problema</label>
-					<select id="f-problema"><option value="">Todos</option></select>
+					<h1>Usuarios</h1>
 				</div>
-				<div>
-					<label for="f-bebedero">Bebedero</label>
-					<select id="f-bebedero"><option value="">Todos</option></select>
+				<button type="button" class="btn-principal chico" id="u-nueva">Nueva cuenta</button>
+			</div>
+
+			<div class="aviso-error" id="aviso-usuarios" role="alert" hidden></div>
+			<div class="aviso-ok" id="ok-usuarios" role="status" hidden></div>
+
+			<section class="tabla" id="tabla-usuarios">
+				<div class="fila enc usr-fila"><span>CORREO</span><span>ROL</span><span>ÚLTIMO ACCESO</span><span></span></div>
+				<div id="filas-usuarios"></div>
+			</section>
+		</main>
+
+		<!-- Panel de detalle -->
+		<div class="velo" id="velo" hidden></div>
+		<aside class="drawer" id="drawer" aria-labelledby="dr-titulo" hidden>
+			<div class="dr-cuerpo">
+				<div class="dr-enc">
+					<div class="dr-tit"><h2 id="dr-titulo"></h2><p id="dr-sub"></p></div>
+					<button type="button" class="btn-cerrar" id="dr-cerrar" aria-label="Cerrar"><img src="assets/adm-cerrar.svg" alt="" width="20" height="20"></button>
 				</div>
-				<div>
-					<button class="btn" id="btn-limpiar" type="button">Limpiar filtros</button>
+				<div class="dr-estados" id="dr-estados"></div>
+				<div class="dr-resumen" id="dr-resumen"></div>
+				<a class="dr-foto" id="dr-foto" target="_blank" rel="noopener" hidden><span>Foto del reporte · clic para ampliar</span></a>
+				<div class="dr-bloque" id="dr-reportes"></div>
+				<div class="dr-bloque">
+					<h3>UBICACIÓN</h3>
+					<div class="minimapa" aria-hidden="false">
+						<i class="mm-b" style="left:24px;top:18px;width:120px;height:70px"></i>
+						<i class="mm-b" style="left:170px;top:10px;width:150px;height:90px"></i>
+						<i class="mm-b" style="left:350px;top:30px;width:110px;height:80px"></i>
+						<i class="mm-b" style="left:40px;top:100px;width:200px;height:40px"></i>
+						<span class="mm-nombre" id="dr-pabellon"></span>
+						<img class="mm-pin" id="dr-pin" src="assets/pin-bebedero-fuera.svg" alt="" width="32" height="42">
+						<a class="mm-enlace" id="dr-mapa" href="#">Ver en el mapa →</a>
+					</div>
 				</div>
+				<div class="dr-bloque" id="dr-hist-bloque">
+					<h3>HISTORIAL</h3>
+					<ul class="hist" id="dr-hist"></ul>
+				</div>
+			</div>
+			<div class="dr-acciones">
+				<label class="sel-punto">
+					<select id="dr-estado-punto" aria-label="Cambiar estado del punto"><option value="" hidden>Cambiar estado del punto</option><option value="ACTIVO">Funciona</option><option value="MANTENIMIENTO">Mantenimiento</option><option value="FUERA DE SERVICIO">Fuera de servicio</option></select>
+				</label>
+				<button type="button" class="btn-sec" id="dr-revision" hidden>Pasar a En revisión</button>
+				<button type="button" class="btn-principal" id="dr-resolver">Marcar resuelto</button>
+			</div>
+			<div class="aviso-error pie" id="dr-error" role="alert" hidden></div>
+		</aside>
+
+		<!-- Diálogo: confirmar resuelto -->
+		<div class="velo dlg-velo" id="usr-velo" hidden>
+			<div class="dlg usr-modal" role="dialog" aria-modal="true" aria-labelledby="usr-titulo">
+				<h2 id="usr-titulo">Nueva cuenta</h2>
+				<form class="usr-form" id="form-usuario" novalidate>
+					<label class="campo"><span>Correo</span>
+						<input type="email" id="u-correo" placeholder="nombre@pucp.edu.pe" autocomplete="off" required>
+					</label>
+					<label class="campo"><span>Contraseña (mín. 8)</span>
+						<div class="caja-pass">
+							<input type="password" id="u-password" autocomplete="new-password" minlength="8" required>
+							<button type="button" id="u-ver-pass" aria-controls="u-password" aria-pressed="false">Mostrar</button>
+						</div>
+					</label>
+					<label class="campo"><span>Rol</span>
+						<select id="u-rol"><option value="USER">Mantenimiento</option><option value="ADMIN">Administrador</option></select>
+					</label>
+					<div class="aviso-error" id="u-error" role="alert" hidden></div>
+					<div class="dlg-acc">
+						<button type="button" class="btn-sec" id="u-cancelar">Cancelar</button>
+						<button type="submit" class="btn-principal" id="u-crear">Crear cuenta</button>
+					</div>
+				</form>
 			</div>
 		</div>
-
-		<div class="bloque">
-			<h2>Reportes</h2>
-			<div class="aviso" id="aviso-panel" role="alert"></div>
-			<div class="tabla-scroll">
-				<table>
-					<thead>
-						<tr>
-							<th>Recibido</th>
-							<th>Bebedero</th>
-							<th>Problema</th>
-							<th>Descripción</th>
-							<th>Contacto</th>
-							<th>Estado del reporte</th>
-							<th>Estado del bebedero</th>
-						</tr>
-					</thead>
-					<tbody id="filas"></tbody>
-				</table>
-			</div>
-			<p class="vacio oculto" id="vacio">No hay reportes con esos filtros.</p>
-			<div class="paginacion">
-				<button id="btn-prev" type="button">← Anterior</button>
-				<span id="info-pagina">—</span>
-				<button id="btn-next" type="button">Siguiente →</button>
+		<div class="velo dlg-velo" id="dlg-velo" hidden>
+			<div class="dlg" role="alertdialog" aria-labelledby="dlg-titulo">
+				<h2 id="dlg-titulo"></h2>
+				<p id="dlg-texto"></p>
+				<ul class="dlg-lista" id="dlg-lista"></ul>
+				<label class="campo-dlg"><span>Estado del punto después</span>
+					<select id="dlg-estado"><option value="ACTIVO">Funciona</option><option value="MANTENIMIENTO">Mantenimiento</option><option value="FUERA DE SERVICIO">Fuera de servicio</option></select>
+				</label>
+				<div class="aviso-error" id="dlg-error" role="alert" hidden></div>
+				<div class="dlg-acc">
+					<button type="button" class="btn-sec" id="dlg-cancelar">Cancelar</button>
+					<button type="button" class="btn-principal" id="dlg-ok">Sí, marcar resuelto</button>
+				</div>
 			</div>
 		</div>
 	</div>
 
 	<script src="config.js"></script>
-	<script>
-		const API_BASE = (window.KDA_CONFIG && window.KDA_CONFIG.API_BASE) || "";
-		// sessionStorage y no localStorage: en una PC compartida de laboratorio, que
-		// la sesión muera al cerrar la pestaña es exactamente lo que queremos.
-		const CLAVE_TOKEN = "kda_token";
-		const CLAVE_CORREO = "kda_correo";
-
-		const ESTADOS_BEBEDERO = ["ACTIVO", "MANTENIMIENTO", "FUERA DE SERVICIO"];
-		const FLUJO = { PENDIENTE: "Pendiente", REVISION: "En revisión", RESUELTO: "Resuelto" };
-
-		const $ = (id) => document.getElementById(id);
-		let pagina = 1;
-
-		// --- Sesión -------------------------------------------------------------
-		const token = () => sessionStorage.getItem(CLAVE_TOKEN);
-
-		function entrarUI(correo) {
-			$("login").classList.add("oculto");
-			$("panel").classList.remove("oculto");
-			$("sesion").classList.remove("oculto");
-			$("sesion-correo").textContent = correo || "";
-		}
-
-		function salirUI() {
-			sessionStorage.removeItem(CLAVE_TOKEN);
-			sessionStorage.removeItem(CLAVE_CORREO);
-			$("panel").classList.add("oculto");
-			$("sesion").classList.add("oculto");
-			$("login").classList.remove("oculto");
-		}
-
-		function mostrarAviso(id, mensaje) {
-			const caja = $(id);
-			caja.textContent = mensaje || "";
-			caja.classList.toggle("visible", Boolean(mensaje));
-		}
-
-		// --- Acceso al API ------------------------------------------------------
-		async function api(ruta, opciones = {}) {
-			const res = await fetch(`${API_BASE}${ruta}`, {
-				...opciones,
-				headers: {
-					"Content-Type": "application/json",
-					Authorization: `Bearer ${token()}`,
-					...(opciones.headers || {})
-				}
-			});
-
-			// El token caducó o la cuenta se desactivó: no tiene sentido seguir.
-			if (res.status === 401) {
-				salirUI();
-				mostrarAviso("aviso-login", "Tu sesión expiró. Vuelve a entrar.");
-				throw new Error("Sesión expirada");
-			}
-
-			const json = await res.json().catch(() => ({}));
-			if (!res.ok) throw new Error(json.error || `El API respondió ${res.status}`);
-			return json;
-		}
-
-		// --- Login --------------------------------------------------------------
-		$("form-login").addEventListener("submit", async (e) => {
-			e.preventDefault();
-			mostrarAviso("aviso-login", "");
-
-			const correo = $("correo").value.trim();
-			const password = $("password").value;
-			if (!correo || !password) {
-				mostrarAviso("aviso-login", "Escribe tu correo y contraseña.");
-				return;
-			}
-
-			const btn = $("btn-entrar");
-			btn.disabled = true;
-			btn.textContent = "Entrando…";
-			try {
-				const res = await fetch(`${API_BASE}/api/v1/auth/sign-in`, {
-					method: "POST",
-					headers: { "Content-Type": "application/json" },
-					body: JSON.stringify({ correo, password })
-				});
-				const json = await res.json().catch(() => ({}));
-				// Mismo mensaje para usuario inexistente y contraseña mala: no
-				// conviene confirmar qué correos existen.
-				if (!res.ok) throw new Error(res.status === 401 || res.status === 404
-					? "Correo o contraseña incorrectos."
-					: (json.error || `El API respondió ${res.status}`));
-
-				sessionStorage.setItem(CLAVE_TOKEN, json.data.token);
-				sessionStorage.setItem(CLAVE_CORREO, json.data.user.correo);
-				$("password").value = "";
-				entrarUI(json.data.user.correo);
-				await iniciarPanel();
-			} catch (err) {
-				mostrarAviso("aviso-login", err.message);
-			} finally {
-				btn.disabled = false;
-				btn.textContent = "Entrar";
-			}
-		});
-
-		$("btn-salir").addEventListener("click", salirUI);
-
-		// --- Datos del panel ----------------------------------------------------
-		async function cargarResumen() {
-			const { data } = await api("/api/v1/reportes/resumen");
-
-			const flujo = data.porFlujo || {};
-			const tarjetas = [
-				{ n: data.total || 0, t: "Reportes totales", clase: "" },
-				{ n: flujo.PENDIENTE || 0, t: "Pendientes", clase: "pendiente" },
-				{ n: flujo.REVISION || 0, t: "En revisión", clase: "revision" },
-				{ n: flujo.RESUELTO || 0, t: "Resueltos", clase: "resuelto" }
-			];
-
-			const cont = $("tarjetas");
-			cont.textContent = "";
-			for (const t of tarjetas) {
-				const div = document.createElement("div");
-				div.className = `tarjeta ${t.clase}`;
-				const n = document.createElement("div");
-				n.className = "n";
-				n.textContent = t.n;
-				const et = document.createElement("div");
-				et.className = "t";
-				et.textContent = t.t;
-				div.append(n, et);
-				cont.appendChild(div);
-			}
-
-			const ranking = $("ranking");
-			ranking.textContent = "";
-			const top = data.masReportados || [];
-			if (!top.length) {
-				const li = document.createElement("li");
-				li.textContent = "Todavía no hay reportes.";
-				ranking.appendChild(li);
-			}
-			for (const b of top) {
-				const li = document.createElement("li");
-				const nombre = document.createElement("span");
-				nombre.textContent = b.codigo ? `${b.codigo} · ${b.pabellon}` : b.pabellon;
-				const cant = document.createElement("span");
-				cant.className = "cant";
-				cant.textContent = `${b.reportes} ${b.reportes === 1 ? "reporte" : "reportes"}`;
-				li.append(nombre, cant);
-				ranking.appendChild(li);
-			}
-
-			// El filtro de problemas se arma con lo que realmente hay en la BD.
-			const sel = $("f-problema");
-			const actual = sel.value;
-			sel.textContent = "";
-			sel.appendChild(new Option("Todos", ""));
-			Object.keys(data.porProblema || {}).sort().forEach((p) => sel.appendChild(new Option(p, p)));
-			sel.value = actual;
-		}
-
-		async function cargarBebederos() {
-			// Endpoint público: no necesita token, es el mismo que usa el mapa.
-			const res = await fetch(`${API_BASE}/api/v1/bebederos`);
-			if (!res.ok) return;
-			const { data } = await res.json();
-			const sel = $("f-bebedero");
-			const actual = sel.value;
-			sel.textContent = "";
-			sel.appendChild(new Option("Todos", ""));
-			(data || []).forEach((b) => {
-				const nombre = (b.pabellon && b.pabellon.nombre) || `Bebedero #${b.id}`;
-				sel.appendChild(new Option(b.codigo ? `${b.codigo} · ${nombre}` : nombre, b.id));
-			});
-			sel.value = actual;
-		}
-
-		function selectorEstado(opciones, valor, alCambiar) {
-			const sel = document.createElement("select");
-			for (const [val, etiqueta] of opciones) sel.appendChild(new Option(etiqueta, val));
-			sel.value = valor;
-
-			const nota = document.createElement("span");
-			nota.className = "guardando";
-
-			sel.addEventListener("change", async () => {
-				const previo = valor;
-				sel.disabled = true;
-				nota.className = "guardando";
-				nota.textContent = "Guardando…";
-				try {
-					await alCambiar(sel.value);
-					valor = sel.value;
-					nota.className = "guardando ok";
-					nota.textContent = "Guardado";
-					await cargarResumen(); // los contadores cambian con esto
-				} catch (err) {
-					sel.value = previo; // revertimos: la UI no debe mentir sobre el estado real
-					nota.className = "guardando mal";
-					nota.textContent = err.message;
-				} finally {
-					sel.disabled = false;
-				}
-			});
-
-			const envoltorio = document.createElement("div");
-			envoltorio.append(sel, nota);
-			return envoltorio;
-		}
-
-		function celda(texto, clase) {
-			const td = document.createElement("td");
-			if (clase) td.className = clase;
-			td.textContent = texto;
-			return td;
-		}
-
-		function fila(r) {
-			const tr = document.createElement("tr");
-			const beb = r.bebedero || {};
-			const nombre = (beb.pabellon && beb.pabellon.nombre) || `Bebedero #${r.bebedero_id}`;
-			const fecha = new Date(r.createdAt);
-
-			tr.appendChild(celda(fecha.toLocaleString("es-PE", {
-				day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit"
-			}), "fecha"));
-			tr.appendChild(celda(beb.codigo ? `${beb.codigo} · ${nombre}` : nombre, "lugar"));
-			// Recordatorio: en el modelo, 'estado' del reporte es el TIPO DE PROBLEMA.
-			tr.appendChild(celda(r.estado || "—"));
-			tr.appendChild(celda(r.observacion || "—", "obs"));
-			tr.appendChild(celda(r.correo_reporte || "Anónimo", "contacto"));
-
-			const tdFlujo = document.createElement("td");
-			tdFlujo.appendChild(selectorEstado(
-				Object.entries(FLUJO),
-				r.tipo,
-				(valor) => api(`/api/v1/reportes/${r.id}`, {
-					method: "PUT",
-					body: JSON.stringify({ tipo: valor })
-				})
-			));
-			tr.appendChild(tdFlujo);
-
-			const tdBeb = document.createElement("td");
-			if (r.bebedero_id) {
-				tdBeb.appendChild(selectorEstado(
-					ESTADOS_BEBEDERO.map((e) => [e, e]),
-					beb.estado || "ACTIVO",
-					(valor) => api(`/api/v1/bebederos/${r.bebedero_id}`, {
-						method: "PUT",
-						body: JSON.stringify({ estado: valor })
-					})
-				));
-			} else {
-				tdBeb.textContent = "—";
-			}
-			tr.appendChild(tdBeb);
-
-			return tr;
-		}
-
-		async function cargarReportes() {
-			mostrarAviso("aviso-panel", "");
-			const params = new URLSearchParams({ page: String(pagina), limit: "25" });
-			if ($("f-tipo").value) params.set("tipo", $("f-tipo").value);
-			if ($("f-problema").value) params.set("problema", $("f-problema").value);
-			if ($("f-bebedero").value) params.set("bebedero_id", $("f-bebedero").value);
-
-			try {
-				const { data, meta } = await api(`/api/v1/reportes?${params.toString()}`);
-				const cuerpo = $("filas");
-				cuerpo.textContent = "";
-				(data || []).forEach((r) => cuerpo.appendChild(fila(r)));
-
-				$("vacio").classList.toggle("oculto", Boolean(data && data.length));
-				$("info-pagina").textContent = `Página ${meta.pagina} de ${meta.paginas} · ${meta.total} reportes`;
-				$("btn-prev").disabled = meta.pagina <= 1;
-				$("btn-next").disabled = meta.pagina >= meta.paginas;
-			} catch (err) {
-				if (err.message !== "Sesión expirada") mostrarAviso("aviso-panel", err.message);
-			}
-		}
-
-		// --- Eventos ------------------------------------------------------------
-		["f-tipo", "f-problema", "f-bebedero"].forEach((id) => {
-			$(id).addEventListener("change", () => { pagina = 1; cargarReportes(); });
-		});
-
-		$("btn-limpiar").addEventListener("click", () => {
-			$("f-tipo").value = "";
-			$("f-problema").value = "";
-			$("f-bebedero").value = "";
-			pagina = 1;
-			cargarReportes();
-		});
-
-		$("btn-prev").addEventListener("click", () => { if (pagina > 1) { pagina--; cargarReportes(); } });
-		$("btn-next").addEventListener("click", () => { pagina++; cargarReportes(); });
-
-		async function iniciarPanel() {
-			await Promise.all([cargarResumen(), cargarBebederos()]);
-			await cargarReportes();
-		}
-
-		// Sesión ya abierta en esta pestaña: el token se valida al primer request.
-		if (token()) {
-			entrarUI(sessionStorage.getItem(CLAVE_CORREO));
-			iniciarPanel().catch(() => {});
-		}
-	</script>
+	<script src="dropdown.js"></script>
+	<script src="admin.js"></script>
+	<script src="dashboard.js"></script>
 </body>
 </html>

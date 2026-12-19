@@ -4,6 +4,7 @@ import jwt from "jsonwebtoken";
 // Ahora importas tu instancia de Prisma en lugar de Mongoose y el Modelo
 import client from "../../../database/sqlite.js"; // Ajusta la ruta según donde tengas tu prismaClient
 import { JWT_EXPIRES_IN, JWT_SECRET } from "../../../config/env.js";
+import { validarCorreo, validarPassword, validarRol } from "../../../utils/validar-usuario.js";
 
 const removePassword = (user) => {
     const { password, ...safeUser } = user;
@@ -12,7 +13,9 @@ const removePassword = (user) => {
 
 export const signUp = async (req, res, next) => {
     try {
-        const { correo, password } = req.body;
+        const correo = validarCorreo(req.body.correo);
+        const password = validarPassword(req.body.password);
+        const role = validarRol(req.body.role);
 
         const existingUser = await client.user.findUnique({
             where: { correo: correo }
@@ -32,7 +35,8 @@ export const signUp = async (req, res, next) => {
         const newUser = await client.user.create({
             data: {
                 correo: correo,
-                password: hash
+                password: hash,
+                role
             }
         });
 
@@ -56,13 +60,18 @@ export const signUp = async (req, res, next) => {
 export const signIn = async (req, res, next) => {
     try {
         const { correo, password } = req.body;
+        if (typeof correo !== "string" || typeof password !== "string") {
+            const error = new Error("Correo y contraseña son obligatorios");
+            error.statusCode = 400;
+            throw error;
+        }
 
         // 1. Buscar al usuario
         const user = await client.user.findUnique({
-            where: { correo: correo }
+            where: { correo: correo.trim().toLowerCase() }
         });
 
-        if (!user) {
+        if (!user || !user.activo || user.deleted_at) {
             const error = new Error('User not Found');
             error.statusCode = 404;
             throw error;

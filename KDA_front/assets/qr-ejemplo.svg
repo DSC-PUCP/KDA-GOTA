@@ -1,0 +1,8 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="120" height="120" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="QR de ejemplo" opacity="0.35">
+<path id="Vector" d="M21 12H39C43.9706 12 48 16.0294 48 21V39C48 43.9706 43.9706 48 39 48H21C16.0294 48 12 43.9706 12 39V21C12 16.0294 16.0294 12 21 12Z" stroke-width="12" stroke="white"/>
+<path id="Vector_2" d="M81 12H99C103.971 12 108 16.0294 108 21V39C108 43.9706 103.971 48 99 48H81C76.0294 48 72 43.9706 72 39V21C72 16.0294 76.0294 12 81 12Z" stroke-width="12" stroke="white"/>
+<path id="Vector_3" d="M21 72H39C43.9706 72 48 76.0294 48 81V99C48 103.971 43.9706 108 39 108H21C16.0294 108 12 103.971 12 99V81C12 76.0294 16.0294 72 21 72Z" stroke-width="12" stroke="white"/>
+<path id="Vector_4" d="M72 72H87V87H72V72ZM93 93H108V108H93V93ZM72 99H84V108H72V99ZM99 72H108V84H99V72Z" fill="white"/>
+</g>
+</svg>

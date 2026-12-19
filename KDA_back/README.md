@@ -40,7 +40,7 @@ El contrato detallado, incluidos alias y ejemplos de payload/respuesta, está en
 | `POST`/`PUT`/`DELETE /api/v1/codigos...` | `ADMIN` | Crear, reasignar, actualizar o revocar códigos QR. |
 | `GET`/`PUT`/`DELETE /api/v1/reportes...` | `ADMIN` | Consultar y gestionar reportes; correo enmascarado. |
 
-Las rutas de administración exigen Bearer JWT y `User.role = ADMIN`; un usuario autenticado sin ese rol recibe `403`. El endpoint de registro `/api/v1/auth/sign-up` no es público, pero el middleware exige autenticación y no restringe explícitamente el rol a `ADMIN`. Consulta [el contrato](./API_CONTRACT.md) para el inventario exacto.
+Las rutas de administración exigen Bearer JWT y `User.role = ADMIN`; un usuario autenticado sin ese rol recibe `403`. El endpoint de registro `/api/v1/auth/sign-up` y el módulo `/api/v1/users` exigen JWT y rol `ADMIN`; el login (`sign-in`) no depende del rol. Consulta [el contrato](./API_CONTRACT.md) para el inventario exacto.
 
 ## Privacidad y seguridad
 
