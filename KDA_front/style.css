@@ -72,26 +72,39 @@ button { font-family: inherit; cursor: pointer; }
 .vacio h2 { margin: 0; font-size: 18px; font-weight: 800; }
 .vacio p { margin: 0; font-size: 14px; color: var(--tinta-2); }
 
-.ficha { display: flex; flex-direction: column; gap: 14px; }
+.ficha { display: flex; flex-direction: column; gap: 14px; min-width: 0; max-width: 100%; }
+.ficha-foto {
+	position: relative; width: 100%; max-width: 100%; min-width: 0; min-height: 96px; border-radius: 18px;
+	display: grid; place-items: center; background: linear-gradient(135deg, #eef3f6, #e4ebf0);
+}
+.ficha-foto-contenido { position: relative; width: fit-content; max-width: 100%; margin: auto; }
+.ficha-foto-contenido > img {
+	display: block; width: auto; max-width: 100%; height: auto;
+	max-height: clamp(160px, 32vh, 300px); object-fit: contain; object-position: center; border-radius: 18px;
+}
+.ficha-foto span { max-width: 100%; padding: 16px; color: var(--tinta-2); font-size: 14px; font-weight: 700; text-align: center; }
+.ficha-foto-ampliar {
+	position: absolute; right: 8px; bottom: 8px; z-index: 2; width: 44px; height: 44px; padding: 0;
+	display: grid; place-items: center; border: 1px solid rgba(27, 39, 51, .22); border-radius: 50%;
+	background: rgba(255, 255, 255, .96); box-shadow: 0 3px 12px rgba(20, 51, 89, .22);
+}
+.ficha-foto-ampliar img { display: block; width: 20px; height: 20px; }
+.ficha-foto-ampliar:focus-visible, .visor-foto-cerrar:focus-visible { outline: 3px solid rgba(30, 136, 229, .55); outline-offset: 3px; }
 .etiquetas { display: flex; gap: 8px; flex-wrap: wrap; }
 .tag { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 20px; font-size: 13px; font-weight: 700; }
 .tag-tipo { background: var(--azul-claro); color: var(--azul); }
 .tag-estado.funciona { background: #e6f4e7; color: #2e7d32; }
 .tag-estado.mantenimiento { background: #fff4d6; color: #7a5a00; }
 .tag-estado.fuera { background: #fdecea; color: #c62828; }
+.tag-estado.desconocido { background: #eef1f4; color: #455a64; }
+.estado-semaforo { width: 9px; height: 9px; border-radius: 50%; background: currentColor; flex: 0 0 auto; }
+.ficha-ubicacion-label { margin: -4px 0 -10px; color: var(--tinta-2); font-size: 12px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
 .ficha h2 { margin: 0; font-size: 28px; font-weight: 800; line-height: 1.15; }
-.ficha-desc { margin: 0; font-size: 15px; color: var(--tinta-2); }
-.foto {
-	height: 160px; border-radius: 18px; overflow: hidden; display: flex; flex-direction: column; gap: 6px;
-	align-items: center; justify-content: center; color: var(--azul-osc); font-size: 13px; font-weight: 600;
-	background: linear-gradient(155deg, #cfe6fa 0%, #eaf5fd 83%);
-}
-.foto img.real { width: 100%; height: 100%; object-fit: cover; }
-
 .btn-principal {
 	height: 56px; padding: 0 24px; border: 0; border-radius: 18px; background: var(--azul); color: #fff;
 	font: 700 17px "Nunito", sans-serif; box-shadow: 0 6px 8px rgba(30, 136, 229, .3); width: 100%;
 }
+.ficha .btn-principal { position: sticky; bottom: 8px; z-index: 2; }
 .btn-principal:hover { background: #1a7bd0; }
 .btn-principal:disabled { opacity: .6; cursor: progress; }
 .btn-sec { height: 56px; padding: 0 24px; width: 130px; border: 1px solid var(--borde); border-radius: 18px; background: #fff; color: var(--tinta); font: 700 16px "Nunito", sans-serif; }
@@ -119,6 +132,7 @@ button { font-family: inherit; cursor: pointer; }
 
 .pin { position: relative; width: 32px; height: 42px; filter: drop-shadow(0 3px 4px rgba(20, 51, 89, .25)); transition: transform .15s ease; transform-origin: 50% 100%; }
 .pin img { display: block; width: 32px; height: 42px; }
+.pin.estado-desconocido img { opacity: .9; }
 .pin b { position: absolute; left: 0; right: 0; top: 8px; text-align: center; font-size: 10px; font-weight: 800; color: #fff; }
 .pin.estado-mantenimiento b { color: var(--tinta); }
 .leaflet-marker-icon:hover .pin { transform: scale(1.12); }
@@ -143,6 +157,24 @@ button { font-family: inherit; cursor: pointer; }
 .velo { position: fixed; inset: 0; z-index: 2000; background: rgba(20, 51, 89, .35); display: grid; place-items: center; padding: 16px; overflow-y: auto; }
 .dialogo { width: 560px; max-width: 100%; background: #fff; border-radius: 28px; padding: 32px; box-shadow: 0 16px 48px rgba(20, 51, 89, .25); }
 .dialogo #dlg-form { display: flex; flex-direction: column; gap: 20px; }
+.visor-foto {
+	position: fixed; inset: 0; width: 100%; height: 100vh; height: 100dvh; max-width: none; max-height: none;
+	margin: 0; padding: 12px; border: 0; background: transparent; color: var(--tinta); overflow: auto;
+}
+.visor-foto[open] { display: grid; place-items: center; }
+.visor-foto::backdrop { background: rgba(12, 24, 36, .86); }
+.visor-foto-panel {
+	width: 100%; max-width: 1100px; max-height: 100%; min-width: 0; padding: 16px;
+	display: flex; flex-direction: column; gap: 12px; border-radius: 20px; background: #fff;
+	box-shadow: 0 16px 48px rgba(0, 0, 0, .28);
+}
+.visor-foto-cabecera { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-width: 0; }
+.visor-foto-cabecera h2 { margin: 0; font-size: 18px; font-weight: 800; }
+.visor-foto-cabecera p { margin: 2px 0 0; color: var(--tinta-2); font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
+.visor-foto-cerrar { flex: 0 0 auto; min-width: 44px; min-height: 44px; padding: 0 14px; border: 1px solid var(--borde); border-radius: 14px; background: #fff; color: var(--tinta); font: 700 14px "Nunito", sans-serif; }
+.visor-foto-vista { width: 100%; min-width: 0; min-height: 0; display: grid; place-items: center; border-radius: 14px; background: #f1f5f8; }
+.visor-foto-vista img { display: block; width: auto; height: auto; max-width: 92vw; max-width: min(92vw, 100%); max-height: 82vh; max-height: min(82dvh, calc(100dvh - 152px)); object-fit: contain; }
+.visor-foto-vista p { margin: 0; padding: 24px; color: var(--tinta-2); text-align: center; }
 .dlg-enc { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 .dlg-enc h2 { margin: 0; font-size: 24px; font-weight: 800; }
 .dlg-enc p { margin: 2px 0 0; font-size: 14px; font-weight: 600; color: var(--tinta-2); }
@@ -264,6 +296,9 @@ textarea:focus, #correo:focus { border-color: var(--azul); }
 	.app.plegado .panel { margin-left: -340px; }
 	.btn-plegar { left: 322px; }
 }
+@media (min-width: 641px) and (max-width: 900px) {
+	.ficha-foto-contenido > img { max-height: min(240px, 28vh); }
+}
 @media (max-width: 640px) {
 	.app { display: block; }
 	.mapa-wrap { position: absolute; inset: 0; }
@@ -292,13 +327,20 @@ textarea:focus, #correo:focus { border-color: var(--azul); }
 	.pan-int { padding-top: 24px; }
 
 	/* Ficha como hoja inferior */
-	.contenido { display: none; position: absolute; left: 0; right: 0; bottom: 0; z-index: 1150; max-height: 70%; background: #fff; border-radius: 28px 28px 0 0; box-shadow: 0 -4px 24px rgba(20, 51, 89, .15); padding: 12px 24px calc(34px + env(safe-area-inset-bottom)); }
+	.contenido {
+		display: none; position: absolute; left: 0; right: 0; bottom: 0; z-index: 1150;
+		max-height: 70vh; max-height: min(74dvh, calc(100dvh - 16px - env(safe-area-inset-top)));
+		overflow-y: auto; overscroll-behavior: contain;
+		background: #fff; border-radius: 28px 28px 0 0; box-shadow: 0 -4px 24px rgba(20, 51, 89, .15);
+		padding: 12px 24px calc(34px + env(safe-area-inset-bottom));
+	}
 	.app.con-ficha .contenido { display: block; }
 	.asa { display: block; width: 40px; height: 5px; border-radius: 3px; background: var(--borde); margin: 0 auto -2px; }
 	.ficha { gap: 14px; }
+	.ficha-foto-contenido > img { max-height: min(260px, 32vh); }
 	.ficha h2 { font-size: 26px; }
-	.ficha-desc { font-size: 15px; line-height: 1.35; margin-top: -10px; }
 	.foto { display: none; }
+	.ficha .btn-principal { bottom: calc(8px + env(safe-area-inset-bottom)); }
 	.tag { padding: 9px 14px; }
 
 	/* Reportar: pantalla completa */
@@ -334,4 +376,8 @@ textarea:focus, #correo:focus { border-color: var(--azul); }
 	/* Gracias: tarjeta flotante sobre el mapa */
 	.velo.exito { background: rgba(20, 51, 89, .35); display: flex; align-items: flex-end; padding: 16px; }
 	.velo.exito .dialogo { min-height: 0; border-radius: 28px; padding: 28px 24px 24px; box-shadow: 0 10px 32px rgba(20, 51, 89, .18); }
+}
+@media (max-width: 640px) and (max-height: 700px) {
+	.ficha { gap: 12px; }
+	.ficha-foto-contenido > img { max-height: min(180px, 28vh); }
 }

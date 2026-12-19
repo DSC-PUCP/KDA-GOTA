@@ -6,7 +6,8 @@ const ESTADO_VISUAL = {
 	operativo:      { clave: "funciona",      label: "Funciona" },
 	filtro:         { clave: "mantenimiento", label: "Mantenimiento" },
 	revision:       { clave: "mantenimiento", label: "Mantenimiento" },
-	fuera_servicio: { clave: "fuera",         label: "Fuera de servicio" }
+	fuera_servicio: { clave: "fuera",         label: "Fuera de servicio" },
+	desconocido:    { clave: "desconocido",   label: "Estado no disponible" }
 };
 const TIPO_POR_CAPA = { "Bebederos": "Bebedero", "Baños": "Baño" };
 
@@ -56,8 +57,24 @@ function ajustarAlCampus(puntos) {
 const $ = (id) => document.getElementById(id);
 const escapeHtml = (s) => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
-const estadoDe = (p) => ESTADO_VISUAL[p.estado] || ESTADO_VISUAL.operativo;
-const claveAsset = (tipo, estado) => `assets/pin-${tipo === "Baños" ? "bano" : "bebedero"}-${estado}.svg`;
+const estadoDe = (p) => ESTADO_VISUAL[p.estado] || ESTADO_VISUAL.desconocido;
+const claveAsset = (tipo, estado) => estado === "desconocido"
+	? "assets/pin-desconocido.svg"
+	: `assets/pin-${tipo === "Baños" ? "bano" : "bebedero"}-${estado}.svg`;
+function ubicacionPublica(p) {
+	const ubicacion = String(p.ubicacion || "")
+		.replace(/\bBEB-[A-Z0-9]+(?:-[A-Z0-9]+)*(?:\s+\d{2})?\b/gi, " ")
+		.replace(/[()[\]]/g, " ")
+		.replace(/\s+/g, " ")
+		.replace(/\s+([,.;])/g, "$1")
+		.replace(/^[,.;\s]+|[,.;\s]+$/g, "")
+		.trim();
+	return ubicacion || "Campus PUCP";
+}
+const nombrePuntoVisible = (p) => {
+	const tipo = p.tipo === "Baños" ? "Baño" : "Bebedero";
+	return `${tipo} en ${ubicacionPublica(p)}`;
+};
 
 function crearIcono(p) {
 	const est = estadoDe(p).clave;
@@ -78,7 +95,11 @@ let seleccionado = null;
 function agregarPuntos(puntos) {
 	puntos.forEach(p => {
 		if (!TIPO_POR_CAPA[p.tipo] || p.lat == null || p.lng == null) return;
-		const marker = L.marker([p.lat, p.lng], { icon: crearIcono(p), title: p.title, keyboard: true });
+		const marker = L.marker([p.lat, p.lng], {
+			icon: crearIcono(p),
+			title: `${nombrePuntoVisible(p)} · ${estadoDe(p).label}`,
+			keyboard: true
+		});
 		marker.on("click", () => elegir(p));
 		// Con los clusters el elemento del pin se recrea al aparecer: reaplicamos la selección.
 		marker.on("add", () => { if (seleccionado === p) marcarElegido(marker); });
@@ -129,6 +150,110 @@ function actualizarVacio() {
 // ---------- Ficha del punto ----------
 function nombreCorto(p) { return p.title.replace(/^Bebedero\s*-\s*/, ""); }
 
+const fotosReferencia = {
+	porId: new Map(),
+	porCodigo: new Map(),
+	porNombre: new Map()
+};
+let solicitudFoto = 0;
+
+function normalizarClaveFoto(valor) {
+	return String(valor == null ? "" : valor)
+		.normalize("NFD")
+		.replace(/[\u0300-\u036f]/g, "")
+		.toLowerCase()
+		.replace(/[^a-z0-9]/g, "");
+}
+
+function agregarAliasFoto(indice, valor, foto) {
+	const clave = normalizarClaveFoto(valor);
+	if (!clave) return;
+	if (!indice.has(clave)) indice.set(clave, foto);
+	else if (indice.get(clave) !== foto) indice.set(clave, null);
+}
+
+async function cargarFotosReferencia() {
+	try {
+		const respuesta = await fetch("assets/bebederos/manifest.json");
+		if (!respuesta.ok) throw new Error(`El manifiesto respondió ${respuesta.status}`);
+		const manifiesto = await respuesta.json();
+		if (!Array.isArray(manifiesto.imagenes)) throw new Error("El manifiesto no contiene una lista de imágenes.");
+
+		manifiesto.imagenes.forEach((entrada) => {
+			if (entrada.estado_asignacion !== "emparejado" || !entrada.match) return;
+			const archivo = String(entrada.archivo_imagen || "");
+			if (!/^[a-z0-9-]+\.png$/i.test(archivo)) return;
+			const foto = { src: `assets/bebederos/${archivo}` };
+			agregarAliasFoto(fotosReferencia.porId, entrada.match.id, foto);
+			agregarAliasFoto(fotosReferencia.porCodigo, entrada.match.codigo, foto);
+			agregarAliasFoto(fotosReferencia.porCodigo, entrada.nombre_detectado, foto);
+			agregarAliasFoto(fotosReferencia.porNombre, entrada.match.nombre, foto);
+			agregarAliasFoto(fotosReferencia.porNombre, entrada.match.ubicacion, foto);
+			agregarAliasFoto(fotosReferencia.porNombre, entrada.nombre_detectado, foto);
+		});
+	} catch (error) {
+		console.warn("No se pudieron cargar las fotos de referencia:", error);
+	}
+
+	if (seleccionado) actualizarFotoReferencia(seleccionado);
+}
+
+function buscarFotoReferencia(p) {
+	const porId = fotosReferencia.porId.get(normalizarClaveFoto(p.id));
+	if (porId) return porId;
+	const porCodigo = fotosReferencia.porCodigo.get(normalizarClaveFoto(p.codigo));
+	if (porCodigo) return porCodigo;
+	for (const nombre of [p.ubicacion, p.title, nombrePuntoVisible(p)]) {
+		const porNombre = fotosReferencia.porNombre.get(normalizarClaveFoto(nombre));
+		if (porNombre) return porNombre;
+	}
+	return null;
+}
+
+function actualizarFotoReferencia(p) {
+	const contenido = $("ficha-foto-contenido");
+	const imagen = $("ficha-imagen");
+	const fallback = $("ficha-foto-fallback");
+	const ampliar = $("ficha-foto-ampliar");
+	const solicitud = ++solicitudFoto;
+	imagen.onload = null;
+	imagen.onerror = null;
+	imagen.removeAttribute("src");
+	contenido.hidden = true;
+	imagen.hidden = true;
+	ampliar.hidden = true;
+	ampliar.disabled = true;
+	imagen.alt = "";
+	fallback.hidden = false;
+
+	const foto = buscarFotoReferencia(p);
+	if (!foto) return;
+
+	imagen.alt = `Foto de referencia de ${nombrePuntoVisible(p)}.`;
+	imagen.onload = () => {
+		if (solicitud !== solicitudFoto) return;
+		contenido.hidden = false;
+		imagen.hidden = false;
+		fallback.hidden = true;
+		ampliar.hidden = false;
+		ampliar.disabled = false;
+	};
+	imagen.onerror = () => {
+		if (solicitud !== solicitudFoto) return;
+		imagen.onerror = null;
+		imagen.removeAttribute("src");
+		contenido.hidden = true;
+		imagen.hidden = true;
+		ampliar.hidden = true;
+		ampliar.disabled = true;
+		fallback.hidden = false;
+		console.warn("No se pudo mostrar la foto de referencia del punto seleccionado.");
+	};
+	imagen.src = foto.src;
+}
+
+cargarFotosReferencia();
+
 function elegir(p, { centrar = false } = {}) {
 	limpiarSeleccionVisual();
 	seleccionado = p;
@@ -145,10 +270,9 @@ function elegir(p, { centrar = false } = {}) {
 	$("ficha-tipo").textContent = esBano ? "Baño" : "Bebedero";
 	const tagEstado = $("ficha-estado");
 	tagEstado.className = `tag tag-estado ${est.clave}`;
-	tagEstado.innerHTML = `<img src="assets/punto-${est.clave === "funciona" ? "funciona" : est.clave}.svg" alt="" width="8" height="8">${est.label}`;
-	$("ficha-titulo").textContent = nombreCorto(p);
-	$("ficha-desc").textContent = [p.codigo, p.ubicacion && p.ubicacion !== nombreCorto(p) ? p.ubicacion : ""].filter(Boolean).join(" · ") || "Sin descripción de ubicación.";
-	$("ficha-foto").querySelector("span").textContent = esBano ? "Foto del baño" : "Foto del bebedero";
+	$("ficha-estado-texto").textContent = est.label;
+	$("ficha-titulo").textContent = ubicacionPublica(p);
+	actualizarFotoReferencia(p);
 }
 
 function marcarElegido(marker) {
@@ -201,7 +325,7 @@ document.querySelectorAll("#chips .chip[data-tipo]").forEach(chip => {
 		}
 		res.forEach(({ punto: p }) => {
 			const li = document.createElement("li");
-			li.innerHTML = `${escapeHtml(nombreCorto(p))}<small>${escapeHtml(p.codigo || p.tipo)}</small>`;
+			li.innerHTML = `${escapeHtml(nombrePuntoVisible(p))}<small>${escapeHtml(estadoDe(p).label)}</small>`;
 			li.addEventListener("click", () => ir(p));
 			lista.appendChild(li);
 		});
@@ -248,11 +372,74 @@ $("leyenda-btn").addEventListener("click", () => {
 const dlg = {
 	velo: $("velo"), form: $("form-reporte"), punto: null, tipo: "", foto: null
 };
+const visorFoto = $("visor-foto");
+let botonAbrirVisor = null;
+const imagenVisor = $("visor-foto-imagen");
+const fallbackVisor = $("visor-foto-fallback");
+
+function abrirVisorFoto(event) {
+	event.stopPropagation();
+	const imagenFicha = $("ficha-imagen");
+	if (dlg.velo.hidden === false || visorFoto.open || imagenFicha.hidden || !imagenFicha.naturalWidth) return;
+	if (typeof visorFoto.showModal !== "function") {
+		console.warn("Este navegador no admite el visor de fotos.");
+		return;
+	}
+
+	botonAbrirVisor = event.currentTarget;
+	$("visor-foto-ubicacion").textContent = $("ficha-titulo").textContent;
+	imagenVisor.alt = imagenFicha.alt;
+	imagenVisor.hidden = true;
+	fallbackVisor.hidden = true;
+	imagenVisor.onload = () => {
+		imagenVisor.hidden = false;
+		fallbackVisor.hidden = true;
+	};
+	imagenVisor.onerror = () => {
+		imagenVisor.onload = null;
+		imagenVisor.onerror = null;
+		imagenVisor.removeAttribute("src");
+		imagenVisor.hidden = true;
+		fallbackVisor.hidden = false;
+		console.warn("No se pudo cargar la foto ampliada.");
+	};
+	imagenVisor.src = imagenFicha.currentSrc || imagenFicha.src;
+	visorFoto.showModal();
+	$("visor-foto-cerrar").focus();
+}
+
+function cerrarVisorFoto(restaurarFoco = true) {
+	if (!visorFoto.open) return;
+	if (!restaurarFoco) botonAbrirVisor = null;
+	visorFoto.close();
+}
+
+visorFoto.addEventListener("click", (event) => {
+	if (event.target === visorFoto) cerrarVisorFoto();
+});
+visorFoto.addEventListener("cancel", (event) => {
+	event.preventDefault();
+	cerrarVisorFoto();
+});
+$("visor-foto-cerrar").addEventListener("click", cerrarVisorFoto);
+visorFoto.addEventListener("close", () => {
+	imagenVisor.onload = null;
+	imagenVisor.onerror = null;
+	imagenVisor.removeAttribute("src");
+	imagenVisor.hidden = true;
+	fallbackVisor.hidden = true;
+	if (botonAbrirVisor && botonAbrirVisor.isConnected && !botonAbrirVisor.hidden && !botonAbrirVisor.disabled) {
+		botonAbrirVisor.focus();
+	}
+	botonAbrirVisor = null;
+});
+
 const MAX_FOTO = 5 * 1024 * 1024;
 const TIPOS_FOTO = ["image/jpeg", "image/png", "image/webp"];
 const RE_CORREO = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 function abrirReporte(p) {
+	if (visorFoto.open) cerrarVisorFoto(false);
 	dlg.punto = p;
 	dlg.form.reset();
 	$("contador").textContent = "0/200";
@@ -275,6 +462,7 @@ function abrirReporte(p) {
 function cerrarReporte() { dlg.velo.hidden = true; document.body.style.overflow = ""; }
 
 $("btn-reportar").addEventListener("click", () => seleccionado && abrirReporte(seleccionado));
+$("ficha-foto-ampliar").addEventListener("click", abrirVisorFoto);
 $("dlg-cerrar").addEventListener("click", cerrarReporte);
 $("dlg-cancelar").addEventListener("click", cerrarReporte);
 $("ok-cerrar").addEventListener("click", cerrarReporte);

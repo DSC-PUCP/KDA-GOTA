@@ -1,0 +1,557 @@
+{
+    "documento_origen":  "docs/MAPEO DE BEBEDEROS.docx",
+    "total_imagenes_extraidas":  49,
+    "archivos_unicos_guardados":  49,
+    "emparejadas":  43,
+    "pendientes":  6,
+    "imagenes":  [
+                     {
+                         "nombre_detectado":  "BEB-GYM-01",
+                         "url_maps":  "https://maps.app.goo.gl/Y62NdP4yYb1uzanF6",
+                         "archivo_imagen":  "beb-gym-01.png",
+                         "match":  {
+                                       "codigo":  "BEB-GYM-01",
+                                       "zona":  "Gimnasio"
+                                   },
+                         "estado_asignacion":  "emparejado",
+                         "motivo":  null
+                     },
+                     {
+                         "nombre_detectado":  "BEB-GYM-02",
+                         "url_maps":  "https://maps.app.goo.gl/tXkQRqUyLN8AubCLA",
+                         "archivo_imagen":  "beb-gym-02.png",
+                         "match":  {
+                                       "codigo":  "BEB-GYM-02",
+                                       "zona":  "Gimnasio"
+                                   },
+                         "estado_asignacion":  "emparejado",
+                         "motivo":  null
+                     },
+                     {
+                         "nombre_detectado":  "BEB-GYM-03",
+                         "url_maps":  "https://maps.app.goo.gl/9WWwsiwTK5nGxqEo9",
+                         "archivo_imagen":  "beb-gym-03.png",
+                         "match":  {
+                                       "codigo":  "BEB-GYM-03",
+                                       "zona":  "Gimnasio"
+                                   },
+                         "estado_asignacion":  "emparejado",
+                         "motivo":  null
+                     },
+                     {
+                         "nombre_detectado":  "BEB-FARES-01",
+                         "url_maps":  "https://maps.app.goo.gl/4Wyiwda43FSmvoXv6",
+                         "archivo_imagen":  "beb-fares-01.png",
+                         "match":  {
+                                       "codigo":  "BEB-FARES-01",
+                                       "zona":  "Fares"
+                                   },
+                         "estado_asignacion":  "emparejado",
+                         "motivo":  null
+                     },
+                     {
+                         "nombre_detectado":  "BEB-FARES-02",
+                         "url_maps":  "https://maps.app.goo.gl/CSeK7E5nP2dc5ALQ9",
+                         "archivo_imagen":  "beb-fares-02.png",
+                         "match":  {
+                                       "codigo":  "BEB-FARES-02",
+                                       "zona":  "Fares"
+                                   },
+                         "estado_asignacion":  "emparejado",
+                         "motivo":  null
+                     },
+                     {
+                         "nombre_detectado":  "BEB-POLI-01",
+                         "url_maps":  "https://maps.app.goo.gl/TEp3BZkBESsGErd77",
+                         "archivo_imagen":  "beb-poli-01.png",
+                         "match":  {
+                                       "codigo":  "BEB-POLI-01",
+                                       "zona":  "Polideportivo"
+                                   },
+                         "estado_asignacion":  "emparejado",
+                         "motivo":  null
+                     },
+                     {
+                         "nombre_detectado":  "BEB-POLI-02",
+                         "url_maps":  "https://maps.app.goo.gl/GRikhZRDdJbZ4gz78",
+                         "archivo_imagen":  "beb-poli-02.png",
+                         "match":  {
+                                       "codigo":  "BEB-POLI-02",
+                                       "zona":  "Polideportivo"
+                                   },
+                         "estado_asignacion":  "emparejado",
+                         "motivo":  null
+                     },
+                     {
+                         "nombre_detectado":  "BEB-POLI-03",
+                         "url_maps":  "https://maps.app.goo.gl/nb1NxqrEQHmTcfKcA",
+                         "archivo_imagen":  "beb-poli-03.png",
+                         "match":  {
+                                       "codigo":  "BEB-POLI-03",
+                                       "zona":  "Polideportivo"
+                                   },
+                         "estado_asignacion":  "emparejado",
+                         "motivo":  null
+                     },
+                     {
+                         "nombre_detectado":  "BEB-POLI-04",
+                         "url_maps":  "https://maps.app.goo.gl/eAnUShsf7AGQmznm6",
+                         "archivo_imagen":  "beb-poli-04.png",
+                         "match":  {
+                                       "codigo":  "BEB-POLI-04",
+                                       "zona":  "Polideportivo"
+                                   },
+                         "estado_asignacion":  "emparejado",
+                         "motivo":  null
+                     },
+                     {
+                         "nombre_detectado":  "BEB-POLI-05",
+                         "url_maps":  "https://maps.app.goo.gl/hJcMUnnjnRTUsQTa6",
+                         "archivo_imagen":  "beb-poli-05.png",
+                         "match":  {
+                                       "codigo":  "BEB-POLI-05",
+                                       "zona":  "Polideportivo"
+                                   },
+                         "estado_asignacion":  "emparejado",
+                         "motivo":  null
+                     },
+                     {
+                         "nombre_detectado":  "BEB-POLI-06",
+                         "url_maps":  "https://maps.app.goo.gl/hJcMUnnjnRTUsQTa6",
+                         "archivo_imagen":  "beb-poli-06.png",
+                         "match":  {
+                                       "codigo":  "BEB-POLI-06",
+                                       "zona":  "Polideportivo"
+                                   },
+                         "estado_asignacion":  "emparejado",
+                         "motivo":  null
+                     },
+                     {
+                         "nombre_detectado":  "BEB-POLI-07",
+                         "url_maps":  "https://maps.app.goo.gl/hJcMUnnjnRTUsQTa6",
+                         "archivo_imagen":  "beb-poli-07.png",
+                         "match":  {
+                                       "codigo":  "BEB-POLI-07",
+                                       "zona":  "Polideportivo"
+                                   },
+                         "estado_asignacion":  "emparejado",
+                         "motivo":  null
+                     },
+                     {
+                         "nombre_detectado":  "BEB-POLI-08",
+                         "url_maps":  "https://maps.app.goo.gl/JDw8FnY8pws9Le7L9",
+                         "archivo_imagen":  "beb-poli-08.png",
+                         "match":  {
+                                       "codigo":  "BEB-POLI-08",
+                                       "zona":  "Polideportivo"
+                                   },
+                         "estado_asignacion":  "emparejado",
+                         "motivo":  null
+                     },
+                     {
+                         "nombre_detectado":  "BEB-POLI-09",
+                         "url_maps":  "https://maps.app.goo.gl/JDw8FnY8pws9Le7L9",
+                         "archivo_imagen":  "beb-poli-09.png",
+                         "match":  {
+                                       "codigo":  "BEB-POLI-09",
+                                       "zona":  "Polideportivo"
+                                   },
+                         "estado_asignacion":  "emparejado",
+                         "motivo":  null
+                     },
+                     {
+                         "nombre_detectado":  "BEB-POLI-10",
+                         "url_maps":  "https://maps.app.goo.gl/JDw8FnY8pws9Le7L9",
+                         "archivo_imagen":  "beb-poli-10.png",
+                         "match":  {
+                                       "codigo":  "BEB-POLI-10",
+                                       "zona":  "Polideportivo"
+                                   },
+                         "estado_asignacion":  "emparejado",
+                         "motivo":  null
+                     },
+                     {
+                         "nombre_detectado":  "BEB-POLI-11",
+                         "url_maps":  "https://maps.app.goo.gl/9Ue9K6bWuBybc9kv6",
+                         "archivo_imagen":  "beb-poli-11.png",
+                         "match":  {
+                                       "codigo":  "BEB-POLI-11",
+                                       "zona":  "Polideportivo"
+                                   },
+                         "estado_asignacion":  "emparejado",
+                         "motivo":  null
+                     },
+                     {
+                         "nombre_detectado":  "BEB-POLI-12",
+                         "url_maps":  "https://maps.app.goo.gl/9Ue9K6bWuBybc9kv6",
+                         "archivo_imagen":  "beb-poli-12.png",
+                         "match":  {
+                                       "codigo":  "BEB-POLI-12",
+                                       "zona":  "Polideportivo"
+                                   },
+                         "estado_asignacion":  "emparejado",
+                         "motivo":  null
+                     },
+                     {
+                         "nombre_detectado":  "BEB-POLI-13",
+                         "url_maps":  "https://maps.app.goo.gl/HNrp39mHaWvrLGrMA",
+                         "archivo_imagen":  "beb-poli-13.png",
+                         "match":  {
+                                       "codigo":  "BEB-POLI-13",
+                                       "zona":  "Polideportivo"
+                                   },
+                         "estado_asignacion":  "emparejado",
+                         "motivo":  null
+                     },
+                     {
+                         "nombre_detectado":  "BEB-POLI-14",
+                         "url_maps":  "https://maps.app.goo.gl/HNrp39mHaWvrLGrMA",
+                         "archivo_imagen":  "beb-poli-14.png",
+                         "match":  {
+                                       "codigo":  "BEB-POLI-14",
+                                       "zona":  "Polideportivo"
+                                   },
+                         "estado_asignacion":  "emparejado",
+                         "motivo":  null
+                     },
+                     {
+                         "nombre_detectado":  "BEB-LETRAS-01",
+                         "url_maps":  "https://maps.app.goo.gl/EEnSwko91qNW9vGK9",
+                         "archivo_imagen":  "beb-letras-01.png",
+                         "match":  {
+                                       "codigo":  "BEB-LETRAS-01",
+                                       "zona":  "Letras"
+                                   },
+                         "estado_asignacion":  "emparejado",
+                         "motivo":  null
+                     },
+                     {
+                         "nombre_detectado":  "BEB-LETRAS-02",
+                         "url_maps":  "https://maps.app.goo.gl/ZB6KE4VJRNswX7ueA",
+                         "archivo_imagen":  "beb-letras-02.png",
+                         "match":  {
+                                       "codigo":  "BEB-LETRAS-02",
+                                       "zona":  "Letras"
+                                   },
+                         "estado_asignacion":  "emparejado",
+                         "motivo":  null
+                     },
+                     {
+                         "nombre_detectado":  "BEB-LETRAS-03",
+                         "url_maps":  "https://maps.app.goo.gl/EEnSwko91qNW9vGK9",
+                         "archivo_imagen":  "beb-letras-03.png",
+                         "match":  {
+                                       "codigo":  "BEB-LETRAS-03",
+                                       "zona":  "Letras"
+                                   },
+                         "estado_asignacion":  "emparejado",
+                         "motivo":  null
+                     },
+                     {
+                         "nombre_detectado":  "BEB-LETRAS-04",
+                         "url_maps":  "https://maps.app.goo.gl/kWoysQ42f1MpUmeV6",
+                         "archivo_imagen":  "beb-letras-04.png",
+                         "match":  {
+                                       "codigo":  "BEB-LETRAS-04",
+                                       "zona":  "Letras"
+                                   },
+                         "estado_asignacion":  "emparejado",
+                         "motivo":  null
+                     },
+                     {
+                         "nombre_detectado":  "BEB-LETRAS-05",
+                         "url_maps":  "https://maps.app.goo.gl/av746hRgQVx1BJRa7",
+                         "archivo_imagen":  "beb-letras-05.png",
+                         "match":  {
+                                       "codigo":  "BEB-LETRAS-05",
+                                       "zona":  "Letras"
+                                   },
+                         "estado_asignacion":  "emparejado",
+                         "motivo":  null
+                     },
+                     {
+                         "nombre_detectado":  "BEB-LETRAS-06",
+                         "url_maps":  "https://maps.app.goo.gl/UboonRx5qyiKMc5f8",
+                         "archivo_imagen":  "beb-letras-06.png",
+                         "match":  {
+                                       "codigo":  "BEB-LETRAS-06",
+                                       "zona":  "Letras"
+                                   },
+                         "estado_asignacion":  "emparejado",
+                         "motivo":  null
+                     },
+                     {
+                         "nombre_detectado":  "BEB-MCGREGOR-01",
+                         "url_maps":  "https://maps.app.goo.gl/tk3teoopWAt81sVJ6",
+                         "archivo_imagen":  "beb-mcgregor-01.png",
+                         "match":  {
+                                       "codigo":  "BEB-MCGREGOR-01",
+                                       "zona":  "McGregor"
+                                   },
+                         "estado_asignacion":  "emparejado",
+                         "motivo":  null
+                     },
+                     {
+                         "nombre_detectado":  "BEB-MCGREGOR-02",
+                         "url_maps":  "https://maps.app.goo.gl/tk3teoopWAt81sVJ6",
+                         "archivo_imagen":  "beb-mcgregor-02.png",
+                         "match":  {
+                                       "codigo":  "BEB-MCGREGOR-02",
+                                       "zona":  "McGregor"
+                                   },
+                         "estado_asignacion":  "emparejado",
+                         "motivo":  null
+                     },
+                     {
+                         "nombre_detectado":  "BEB-SOCIALES-01",
+                         "url_maps":  "https://maps.app.goo.gl/cH1Jtv369GzNb6J56",
+                         "archivo_imagen":  "beb-sociales-01.png",
+                         "match":  {
+                                       "codigo":  "BEB-SOCIALES-01",
+                                       "zona":  "Sociales"
+                                   },
+                         "estado_asignacion":  "emparejado",
+                         "motivo":  null
+                     },
+                     {
+                         "nombre_detectado":  "BEB-SOCIALES 02",
+                         "url_maps":  "https://maps.app.goo.gl/em9kZyCSVCEQPb5D8",
+                         "archivo_imagen":  "beb-sociales-02.png",
+                         "match":  {
+                                       "codigo":  "BEB-SOCIALES-02",
+                                       "zona":  "Sociales"
+                                   },
+                         "estado_asignacion":  "emparejado",
+                         "motivo":  null
+                     },
+                     {
+                         "nombre_detectado":  "BEB-DERECHO-01",
+                         "url_maps":  "https://maps.app.goo.gl/nBu7KSka52L1ap4k9",
+                         "archivo_imagen":  "beb-derecho-01.png",
+                         "match":  {
+                                       "codigo":  "BEB-DERECHO-01",
+                                       "zona":  "Derecho"
+                                   },
+                         "estado_asignacion":  "emparejado",
+                         "motivo":  null
+                     },
+                     {
+                         "nombre_detectado":  "BEB-DERECHO-02",
+                         "url_maps":  "https://maps.app.goo.gl/sUTwUPjUFAX1MZk89",
+                         "archivo_imagen":  "beb-derecho-02.png",
+                         "match":  {
+                                       "codigo":  "BEB-DERECHO-02",
+                                       "zona":  "Derecho"
+                                   },
+                         "estado_asignacion":  "emparejado",
+                         "motivo":  null
+                     },
+                     {
+                         "nombre_detectado":  "BEB-DERECHO-03",
+                         "url_maps":  "https://maps.app.goo.gl/93DMSEa6KbaY9qa96",
+                         "archivo_imagen":  "beb-derecho-03.png",
+                         "match":  {
+                                       "codigo":  "BEB-DERECHO-03",
+                                       "zona":  "Derecho"
+                                   },
+                         "estado_asignacion":  "emparejado",
+                         "motivo":  null
+                     },
+                     {
+                         "nombre_detectado":  "BEB-COMEDOR CENTRAL-01",
+                         "url_maps":  "https://maps.app.goo.gl/a8UyX4dFMaoGgaMKA",
+                         "archivo_imagen":  "beb-comedor-central-01.png",
+                         "match":  {
+                                       "codigo":  "BEB-COMEDOR CENTRAL-01",
+                                       "zona":  "Comedor Central"
+                                   },
+                         "estado_asignacion":  "emparejado",
+                         "motivo":  null
+                     },
+                     {
+                         "nombre_detectado":  "BEB-CIENCIAS-01",
+                         "url_maps":  "https://maps.app.goo.gl/CNKcVHg65o7rorzn6",
+                         "archivo_imagen":  "beb-ciencias-01.png",
+                         "match":  {
+                                       "codigo":  "BEB-CIENCIAS-01",
+                                       "zona":  "EEGGCC"
+                                   },
+                         "estado_asignacion":  "emparejado",
+                         "motivo":  null
+                     },
+                     {
+                         "nombre_detectado":  "BEB-CIENCIAS-02",
+                         "url_maps":  "https://maps.app.goo.gl/CNKcVHg65o7rorzn6",
+                         "archivo_imagen":  "beb-ciencias-02.png",
+                         "match":  {
+                                       "codigo":  "BEB-CIENCIAS-02",
+                                       "zona":  "EEGGCC"
+                                   },
+                         "estado_asignacion":  "emparejado",
+                         "motivo":  null
+                     },
+                     {
+                         "nombre_detectado":  "BEB-CIENCIAS-03",
+                         "url_maps":  "https://maps.app.goo.gl/CNKcVHg65o7rorzn6",
+                         "archivo_imagen":  "beb-ciencias-03.png",
+                         "match":  {
+                                       "codigo":  "BEB-CIENCIAS-03",
+                                       "zona":  "EEGGCC"
+                                   },
+                         "estado_asignacion":  "emparejado",
+                         "motivo":  null
+                     },
+                     {
+                         "nombre_detectado":  "BEB-CIENCIAS-04",
+                         "url_maps":  "https://maps.app.goo.gl/Nna7M7yM7TtU4LhB9",
+                         "archivo_imagen":  "beb-ciencias-04.png",
+                         "match":  {
+                                       "codigo":  "BEB-CIENCIAS-04",
+                                       "zona":  "EEGGCC"
+                                   },
+                         "estado_asignacion":  "emparejado",
+                         "motivo":  null
+                     },
+                     {
+                         "nombre_detectado":  "BEB-AULARIO-01",
+                         "url_maps":  "https://maps.app.goo.gl/3AfWkBWHDZY3ThpM8",
+                         "archivo_imagen":  "beb-aulario-01.png",
+                         "match":  {
+                                       "codigo":  "BEB-AULARIO-01",
+                                       "zona":  "Aulario"
+                                   },
+                         "estado_asignacion":  "emparejado",
+                         "motivo":  null
+                     },
+                     {
+                         "nombre_detectado":  "BEB-AULARIO-02",
+                         "url_maps":  "https://maps.app.goo.gl/52mtBKvNSuLVZRiQA",
+                         "archivo_imagen":  "beb-aulario-02.png",
+                         "match":  {
+                                       "codigo":  "BEB-AULARIO-02",
+                                       "zona":  "Aulario"
+                                   },
+                         "estado_asignacion":  "emparejado",
+                         "motivo":  null
+                     },
+                     {
+                         "nombre_detectado":  "BEB-AULARIO-03",
+                         "url_maps":  "https://maps.app.goo.gl/52mtBKvNSuLVZRiQA",
+                         "archivo_imagen":  "beb-aulario-03.png",
+                         "match":  {
+                                       "codigo":  "BEB-AULARIO-03",
+                                       "zona":  "Aulario"
+                                   },
+                         "estado_asignacion":  "emparejado",
+                         "motivo":  null
+                     },
+                     {
+                         "nombre_detectado":  "BEB-AULARIO-04",
+                         "url_maps":  "https://maps.app.goo.gl/52mtBKvNSuLVZRiQA",
+                         "archivo_imagen":  "beb-aulario-04.png",
+                         "match":  {
+                                       "codigo":  "BEB-AULARIO-04",
+                                       "zona":  "Aulario"
+                                   },
+                         "estado_asignacion":  "emparejado",
+                         "motivo":  null
+                     },
+                     {
+                         "nombre_detectado":  "BEB-AULARIO-05",
+                         "url_maps":  "https://maps.app.goo.gl/52mtBKvNSuLVZRiQA",
+                         "archivo_imagen":  "beb-aulario-05.png",
+                         "match":  {
+                                       "codigo":  "BEB-AULARIO-05",
+                                       "zona":  "Aulario"
+                                   },
+                         "estado_asignacion":  "emparejado",
+                         "motivo":  null
+                     },
+                     {
+                         "nombre_detectado":  "BEB-AULARIO-07",
+                         "url_maps":  "https://maps.app.goo.gl/52mtBKvNSuLVZRiQA",
+                         "archivo_imagen":  "beb-aulario-07.png",
+                         "match":  {
+                                       "codigo":  "BEB-AULARIO-07",
+                                       "zona":  "Aulario"
+                                   },
+                         "estado_asignacion":  "emparejado",
+                         "motivo":  null
+                     }
+                 ],
+    "sin_asignar":  [
+                        {
+                            "nombre_detectado":  "BEB-PABZ-01",
+                            "url_maps":  null,
+                            "archivo_imagen":  "sin_asignar/beb-pabz-01.png",
+                            "match":  null,
+                            "estado_asignacion":  "sin_asignar",
+                            "motivo":  "No se encontró un punto equivalente en KDA_front/data/bebederos.json."
+                        },
+                        {
+                            "nombre_detectado":  "Presenta fuga",
+                            "url_maps":  null,
+                            "url_maps_candidata":  "https://maps.app.goo.gl/4Wyiwda43FSmvoXv6",
+                            "archivo_imagen":  "sin_asignar/beb-fares-01-presenta-fuga-01.png",
+                            "match":  null,
+                            "posible_match":  {
+                                                  "codigo":  "BEB-FARES-01",
+                                                  "zona":  "Fares"
+                                              },
+                            "estado_asignacion":  "sin_asignar",
+                            "motivo":  "El rótulo «Presenta fuga» acompaña estas dos imágenes cerca de BEB-FARES-01; se conserva como posible match, no como asignación confirmada."
+                        },
+                        {
+                            "nombre_detectado":  "Presenta fuga",
+                            "url_maps":  null,
+                            "url_maps_candidata":  "https://maps.app.goo.gl/4Wyiwda43FSmvoXv6",
+                            "archivo_imagen":  "sin_asignar/beb-fares-01-presenta-fuga-02.png",
+                            "match":  null,
+                            "posible_match":  {
+                                                  "codigo":  "BEB-FARES-01",
+                                                  "zona":  "Fares"
+                                              },
+                            "estado_asignacion":  "sin_asignar",
+                            "motivo":  "El rótulo «Presenta fuga» acompaña estas dos imágenes cerca de BEB-FARES-01; se conserva como posible match, no como asignación confirmada."
+                        },
+                        {
+                            "nombre_detectado":  "Presenta fuga",
+                            "url_maps":  null,
+                            "url_maps_candidata":  "https://maps.app.goo.gl/av746hRgQVx1BJRa7",
+                            "archivo_imagen":  "sin_asignar/beb-letras-05-presenta-fuga.png",
+                            "match":  null,
+                            "posible_match":  {
+                                                  "codigo":  "BEB-LETRAS-05",
+                                                  "zona":  "Letras"
+                                              },
+                            "estado_asignacion":  "sin_asignar",
+                            "motivo":  "El rótulo «Presenta fuga» acompaña esta imagen cerca de BEB-LETRAS-05; se conserva como posible match, no como asignación confirmada."
+                        },
+                        {
+                            "nombre_detectado":  "Cañería obstruida",
+                            "url_maps":  null,
+                            "url_maps_candidata":  "https://maps.app.goo.gl/av746hRgQVx1BJRa7",
+                            "archivo_imagen":  "sin_asignar/beb-letras-05-caneria-obstruida.png",
+                            "match":  null,
+                            "posible_match":  {
+                                                  "codigo":  "BEB-LETRAS-05",
+                                                  "zona":  "Letras"
+                                              },
+                            "estado_asignacion":  "sin_asignar",
+                            "motivo":  "El rótulo «Cañería obstruida» acompaña esta imagen cerca de BEB-LETRAS-05; se conserva como posible match, no como asignación confirmada."
+                        },
+                        {
+                            "nombre_detectado":  "Presenta oxidación",
+                            "url_maps":  null,
+                            "url_maps_candidata":  "https://maps.app.goo.gl/93DMSEa6KbaY9qa96",
+                            "archivo_imagen":  "sin_asignar/beb-derecho-03-presenta-oxidacion.png",
+                            "match":  null,
+                            "posible_match":  {
+                                                  "codigo":  "BEB-DERECHO-03",
+                                                  "zona":  "Derecho"
+                                              },
+                            "estado_asignacion":  "sin_asignar",
+                            "motivo":  "El rótulo «Presenta oxidación» acompaña esta imagen cerca de BEB-DERECHO-03; se conserva como posible match, no como asignación confirmada."
+                        }
+                    ]
+}
