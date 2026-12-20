@@ -15,7 +15,7 @@ h1, h2, h3, p { margin: 0; }
 /* Barra superior */
 
 /* Botones */
-.btn-principal { height: 56px; padding: 0 24px; border: 0; border-radius: 18px; background: var(--azul); color: #fff; font-weight: 700; font-size: 17px; box-shadow: 0 6px 8px rgba(30, 136, 229, .3); }
+.btn-principal { height: 56px; padding: 0 24px; border: 0; border-radius: 18px; background: #1565c0; color: #fff; font-weight: 700; font-size: 17px; box-shadow: 0 6px 8px rgba(30, 136, 229, .3); }
 .btn-principal.chico { height: 44px; font-size: 15px; border-radius: 14px; }
 .btn-principal:disabled { opacity: .6; cursor: default; }
 .btn-sec { height: 56px; padding: 0 18px; border: 1px solid var(--borde); border-radius: 14px; background: #fff; font-weight: 700; font-size: 15px; }
