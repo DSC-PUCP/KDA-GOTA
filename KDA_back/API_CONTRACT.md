@@ -146,7 +146,7 @@ La ficha contiene solo los reportes activos y los campos indicados; no incluye o
 | `estado` | string | Categoría del problema de la tabla de alias arriba. Obligatorio; valor libre/desconocido → `400`. |
 | `tipo` | string | Estado de flujo opcional; se fuerza a `PENDIENTE`. Si se incluye, solo se admite `PENDIENTE` (o alias normalizado); otros estados → `400`. |
 | `fecha_revision` | string de fecha | Opcional; cualquier fecha parseable por `Date`; por defecto fecha/hora actual. |
-| `observacion` | string | Opcional, máximo 500 caracteres. Se persiste, pero no se devuelve en creación ni en ficha pública. |
+| `observacion` | string | Opcional, máximo 200 caracteres (mismo límite que el formulario). Se persiste, pero no se devuelve en creación ni en ficha pública. |
 | `correo_reporte` | string | Opcional; dirección válida de máximo 254 caracteres. Nunca se devuelve en claro. |
 | `foto` | archivo | Opcional solo en multipart; máximo 5 MiB, MIME JPEG/PNG/WebP y contenido real coincidente. Un segundo archivo/campo de archivo no permitido → `400`. |
 
@@ -188,7 +188,7 @@ Sin foto, la propiedad `foto_url` se omite. Al adjuntar foto, el frontend debe d
 
 - `CodigoQR.codigo` contiene un identificador corto de **8 caracteres hexadecimales**, no una URL del frontend. Si no se entrega en `POST /api/v1/codigos`, se deriva del `QR_SALT` y del ID del bebedero.
 - El índice único SQLite evita colisiones, y el error Prisma `P2002` responde `409 Conflict`. La creación también comprueba duplicados antes de insertar, pero el índice cubre carreras concurrentes. El endpoint de actualización QR también puede devolver `409` si cambia el código a uno existente.
-- `GET /q/:codigo` busca QR activo y bebedero activo, y redirige con `302` a `${FRONTEND_URL}/bebederos/:id?qr=1`; los inexistentes, revocados o asociados a bebederos inactivos responden `404`.
+- `GET /q/:codigo` busca QR activo y bebedero activo, y redirige con `302` a `${FRONTEND_URL}/bebederos/:id?qr=1`; los inexistentes, revocados o asociados a bebederos inactivos responden `404`. Esa URL no es el destino final: el servidor la reenvía con una segunda redirección `302` a `/?punto=:id&qr=1` (mapa con la ficha del punto abierta; ver `app.js`).
 - `FRONTEND_URL` es el destino de redirección. Si no está definida, cae a `APP_URL` y, después, a `http://localhost:${PORT || 3000}`.
 - `APP_URL` es el origen público de la **API** usado para formar la URL escaneable `${APP_URL}/q/:codigo`, incluida en el SVG/listado de QR. No es el destino del frontend cuando `FRONTEND_URL` está configurado.
 - Consultas de códigos/SVG son públicas; crear, actualizar, reasignar y revocar requieren JWT y rol `ADMIN`.

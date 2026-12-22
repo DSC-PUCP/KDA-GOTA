@@ -17,7 +17,7 @@
 		document.body.classList.remove("sidebar-menu-open");
 		backdrop.hidden = true;
 		toggle.setAttribute("aria-expanded", "false");
-		toggle.setAttribute("aria-label", "Abrir navegación");
+		toggle.setAttribute("aria-label", "Abrir menú");
 		if (restoreFocus) toggle.focus();
 	}
 
@@ -26,7 +26,7 @@
 		document.body.classList.add("sidebar-menu-open");
 		backdrop.hidden = false;
 		toggle.setAttribute("aria-expanded", "true");
-		toggle.setAttribute("aria-label", "Cerrar navegación");
+		toggle.setAttribute("aria-label", "Cerrar menú");
 		const firstLink = links()[0];
 		if (firstLink) firstLink.focus();
 	}

@@ -82,6 +82,10 @@
 		const caja = $(id);
 		caja.textContent = mensaje || "";
 		caja.hidden = !mensaje;
+		// Login: el campo se marca con borde rojo (.campo.error) mientras haya un error.
+		if (id === "aviso-login") {
+			document.querySelectorAll("#form-login .campo, #form-login .caja-pass").forEach((c) => c.classList.toggle("error", !!mensaje));
+		}
 	}
 
 	// ---------- Sesión ----------
@@ -125,6 +129,8 @@
 	}
 
 	// ---------- Login ----------
+	["correo", "password"].forEach((id) => $(id).addEventListener("input", () => { if (!$("aviso-login").hidden) mostrarAviso("aviso-login", ""); }));
+
 	$("btn-ver-pass").addEventListener("click", () => {
 		const campo = $("password");
 		const oculto = campo.type === "password";
@@ -326,7 +332,6 @@
 		const fila = el("div", "fila dato");
 		fila.dataset.bebederoId = String(g.id);
 		fila.tabIndex = 0;
-		fila.setAttribute("role", "button");
 
 		const punto = celda("c-punto");
 		punto.append(el("b", "", b.codigo || `Punto #${g.id}`), el("small", "", `${esBano(b) ? "Baño" : "Bebedero"} · ${nombrePabellon(b)}`));

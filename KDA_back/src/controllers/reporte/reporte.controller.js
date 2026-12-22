@@ -96,8 +96,8 @@ const normalizeEmail = (value) => {
 
 const normalizeObservation = (value) => {
     if (value === undefined || value === null) return null;
-    if (typeof value !== "string" || value.length > 500) {
-        throw badRequest("observacion must be a string of at most 500 characters");
+    if (typeof value !== "string" || value.length > 200) {
+        throw badRequest("observacion must be a string of at most 200 characters");
     }
     return value.trim() || null;
 };

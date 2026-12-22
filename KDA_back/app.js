@@ -76,6 +76,12 @@ app.get('/bebederos/:id', (req, res) => {
 // Servir el frontend en el mismo origen que la API (index.html en "/", reporte.html, etc.)
 app.use(express.static(FRONT_DIR));
 
+// Cualquier otra URL de página (no API ni archivos subidos) muestra una página de error amable.
+app.use((req, res, next) => {
+    if (req.method !== 'GET' || req.path.startsWith('/api/') || req.path.startsWith('/uploads/')) return next();
+    res.status(404).sendFile(path.join(FRONT_DIR, '404.html'));
+});
+
 app.use(errorMiddleware);
 
 app.listen(PORT || 3000, async() => {
