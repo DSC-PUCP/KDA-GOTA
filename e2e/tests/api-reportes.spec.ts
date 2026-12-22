@@ -65,8 +65,8 @@ test.describe('RF-02 a RF-06 Creación de reportes', () => {
     for (const p of ['qa.auto@example.com', 'correo_reporte', 'foto_key', 'observacion']) expect(txt).not.toContain(p);
   });
 
-  test('TC-RF06-03 observación > 500 caracteres y correo inválido → 400', async ({ request }) => {
-    expect((await crear(request, { estado: 'FUGA', observacion: 'x'.repeat(501) })).status()).toBe(400);
+  test('TC-RF06-03 observación > 200 caracteres y correo inválido → 400', async ({ request }) => {
+    expect((await crear(request, { estado: 'FUGA', observacion: 'x'.repeat(201) })).status()).toBe(400);
     expect((await crear(request, { estado: 'FUGA', correo_reporte: 'no-es-correo' })).status()).toBe(400);
   });
 

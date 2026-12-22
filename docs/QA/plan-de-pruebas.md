@@ -82,10 +82,10 @@ Además se corrió axe (WCAG 2.0/2.1 A y AA) sobre mapa (escritorio y móvil), d
 
 | ID | Severidad | Observación |
 |---|---|---|
-| OBS-01 | Baja | El diálogo de reporte dice "JPG o PNG, hasta 5 MB", pero el `input` y el backend aceptan también WebP. Alinear el texto. |
-| OBS-02 | Baja | El comentario del formulario se limita a 200 caracteres y el backend admite 500. No rompe nada; confirmar cuál es el requisito. |
-| OBS-03 | Informativa | `API_CONTRACT.md` dice que `/q/:codigo` redirige a `/bebederos/:id?qr=1`, y `app.js` lo reenvía de nuevo a `/?punto=:id&qr=1`. Son dos redirecciones; funciona, pero el contrato no la menciona. |
-| OBS-04 | Informativa | `sign-out` es público y no revoca el JWT (documentado). Un token robado sigue valiendo hasta que expire. |
+| OBS-01 | Baja (resuelta) | El diálogo de reporte dice "JPG o PNG, hasta 5 MB", pero el `input` y el backend aceptan también WebP. Alinear el texto. |
+| OBS-02 | Baja (resuelta: límite de 200 en formulario y backend) | El comentario del formulario se limita a 200 caracteres y el backend admite 500. No rompe nada; confirmar cuál es el requisito. |
+| OBS-03 | Informativa (resuelta: contrato actualizado) | `API_CONTRACT.md` dice que `/q/:codigo` redirige a `/bebederos/:id?qr=1`, y `app.js` lo reenvía de nuevo a `/?punto=:id&qr=1`. Son dos redirecciones; funciona, pero el contrato no la menciona. |
+| OBS-04 | Informativa | `sign-out` es público y no revoca el JWT (documentado). Un token robado sigue valiendo hasta que expire. **Riesgo aceptado por el equipo**: el cierre de sesión consiste en borrar el token en el cliente; no se implementa revocación. |
 
 ## Registro de defectos
 
