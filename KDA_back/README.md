@@ -41,6 +41,7 @@ El contrato detallado, incluidos alias y ejemplos de payload/respuesta, está en
 | `POST /api/v1/auth/sign-in` | Público | Obtener JWT para iniciar sesión. |
 | `PUT`/`POST`/`DELETE /api/v1/bebederos...` | `ADMIN` | Crear, actualizar o desactivar bebederos. |
 | `POST`/`PUT`/`DELETE /api/v1/codigos...` | `ADMIN` | Crear, reasignar, actualizar o revocar códigos QR. |
+| `POST`/`PUT`/`DELETE /api/v1/pabellones...` | `ADMIN` | Crear, actualizar o desactivar pabellones. |
 | `GET`/`PUT`/`DELETE /api/v1/reportes...` | `ADMIN` | Consultar y gestionar reportes; correo enmascarado. |
 
 Las rutas de administración exigen Bearer JWT y `User.role = ADMIN`; un usuario autenticado sin ese rol recibe `403`. El endpoint de registro `/api/v1/auth/sign-up` y el módulo `/api/v1/users` exigen JWT y rol `ADMIN`; el login (`sign-in`) no depende del rol. Consulta [el contrato](./API_CONTRACT.md) para el inventario exacto.

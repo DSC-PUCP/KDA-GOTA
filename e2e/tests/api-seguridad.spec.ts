@@ -14,6 +14,9 @@ test.describe('Seguridad y control de acceso', () => {
     ['POST', '/api/v1/codigos'],
     ['PUT', '/api/v1/codigos/1'],
     ['DELETE', '/api/v1/codigos/1'],
+    ['POST', '/api/v1/pabellones'],
+    ['PUT', '/api/v1/pabellones/1'],
+    ['DELETE', '/api/v1/pabellones/1'],
     ['POST', '/api/v1/auth/sign-up'],
   ];
 

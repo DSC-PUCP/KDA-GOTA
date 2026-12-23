@@ -6,6 +6,13 @@ generator client {
   output   = "../generated/prisma"
 }
 
+// Mismo cliente, compilado para Cloudflare Workers (ver worker.js).
+generator worker {
+  provider = "prisma-client"
+  output   = "../generated/prisma-worker"
+  runtime  = "workerd"
+}
+
 datasource db {
   provider = "sqlite"
 }

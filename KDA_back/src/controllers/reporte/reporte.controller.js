@@ -1,9 +1,11 @@
 import client from "../../database/sqlite.js";
 import { randomUUID } from "node:crypto";
-import sharp from "sharp";
 
-import { deleteImage, storeImage } from "../../storage/image-storage.js";
+import { deleteImage, storeImage } from "#image-storage";
+import { sanitizarImagen } from "#sanitizar-imagen";
 import { reporteParaLectura } from "../../utils/reporte-privacidad.js";
+
+const EXTENSION_BY_MIME = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
 
 const parsePositiveId = (value) => {
     if (typeof value !== "number" && typeof value !== "string") return null;
@@ -238,27 +240,11 @@ export const createReporte = async (req, res, next) => {
         const bebederoId = await requireExistingBebedero(bebedero_id);
 
         if (req.file) {
-            const formatsByMime = {
-                "image/jpeg": { format: "jpeg", extension: "jpg" },
-                "image/png": { format: "png", extension: "png" },
-                "image/webp": { format: "webp", extension: "webp" },
-            };
-            const imageFormat = formatsByMime[req.file.mimetype];
-            let sanitizedBuffer;
-            try {
-                const image = sharp(req.file.buffer, { failOn: "error" });
-                const metadata = await image.metadata();
-                if (!imageFormat || metadata.format !== imageFormat.format) {
-                    throw badRequest("foto contents do not match its image MIME type");
-                }
-                // Re-encoding strips EXIF metadata, including GPS coordinates.
-                sanitizedBuffer = await image.rotate().toFormat(imageFormat.format).toBuffer();
-            } catch (error) {
-                if (error.statusCode === 400) throw error;
-                throw badRequest("foto must contain a valid JPEG, PNG or WebP image");
-            }
+            const extension = EXTENSION_BY_MIME[req.file.mimetype];
+            // Re-encoding strips EXIF metadata, including GPS coordinates.
+            const sanitizedBuffer = await sanitizarImagen(req.file.buffer, req.file.mimetype);
 
-            const key = `${randomUUID()}.${imageFormat.extension}`;
+            const key = `${randomUUID()}.${extension}`;
             savedImage = {
                 key,
                 ...(await storeImage({

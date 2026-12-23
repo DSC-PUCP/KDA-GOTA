@@ -6,6 +6,20 @@
   "engines": {
     "node": ">=22.6.0"
   },
+  "imports": {
+    "#database": {
+      "workerd": "./src/database/cliente.workerd.js",
+      "default": "./src/database/cliente.node.js"
+    },
+    "#image-storage": {
+      "workerd": "./src/storage/image-storage.workerd.js",
+      "default": "./src/storage/image-storage.node.js"
+    },
+    "#sanitizar-imagen": {
+      "workerd": "./src/storage/sanitizar-imagen.workerd.js",
+      "default": "./src/storage/sanitizar-imagen.node.js"
+    }
+  },
   "scripts": {
     "start": "node --experimental-strip-types app.js",
     "start:prod": "prisma migrate deploy && node --experimental-strip-types prisma/seed.js && node --experimental-strip-types app.js",
@@ -14,10 +28,15 @@
     "db:migrate": "prisma migrate deploy",
     "db:seed": "node --experimental-strip-types prisma/seed.js",
     "qr:generar": "node --experimental-strip-types scripts/generar-qr.js",
-    "setup": "npm install && prisma generate && prisma migrate deploy && npm run db:seed"
+    "setup": "npm install && prisma generate && prisma migrate deploy && npm run db:seed",
+    "cf:dev": "wrangler dev",
+    "cf:migrate": "wrangler d1 migrations apply DB --remote",
+    "cf:seed": "node --experimental-strip-types prisma/seed-d1.js",
+    "cf:deploy": "npm run cf:migrate && wrangler deploy"
   },
   "dependencies": {
     "@prisma/adapter-better-sqlite3": "^7.8.0",
+    "@prisma/adapter-d1": "7.8.0",
     "@prisma/client": "^7.8.0",
     "bcryptjs": "^3.0.3",
     "better-sqlite3": "^12.11.1",
@@ -43,6 +62,12 @@
     "eslint": "^10.4.1",
     "globals": "^17.6.0",
     "nodemon": "^3.1.14",
-    "prisma": "^7.8.0"
+    "prisma": "^7.8.0",
+    "wrangler": "^4.177.0"
+  },
+  "overrides": {
+    "express": {
+      "iconv-lite": "^0.6.3"
+    }
   }
 }

@@ -6,7 +6,7 @@ Para endpoints, payloads, errores y el checklist de frontend, consulta [`KDA_bac
 
 ## Arquitectura actual
 
-Express sirve API y frontend estático desde el mismo origen en el despliegue de demostración. La API consume bebederos desde SQLite; los archivos de fotos se guardan aparte en `STORAGE_DIR` (localmente `uploads`) y no en la base de datos. El stack requiere Node.js 22 (`>=22.6`), Express, Prisma 7 y SQLite.
+Producción corre en Cloudflare (ver [Cloudflare](#cloudflare-producción)); lo que sigue describe la ejecución con Node. Express sirve API y frontend estático desde el mismo origen. La API consume bebederos desde SQLite; los archivos de fotos se guardan aparte en `STORAGE_DIR` (localmente `uploads`) y no en la base de datos. El stack requiere Node.js 22 (`>=22.6`), Express, Prisma 7 y SQLite.
 
 El backend entrega datos reales para `GET /api/v1/bebederos`, crea reportes públicos en estado de flujo `PENDIENTE`, sirve una ficha pública por `GET /api/v1/bebederos/:id` y resuelve las etiquetas QR así:
 
@@ -97,6 +97,40 @@ HAVING COUNT(*) > 1;
 ```
 
 El seed omite crear bebederos si la tabla ya contiene alguno; para bebederos activos crea los códigos QR que falten y no borra reportes como parte de su ejecución normal.
+
+## Cloudflare (producción)
+
+Dirección: <https://kda-gota.gianomontanoc.workers.dev>. Todo cabe en el plan gratuito. La configuración está en [`KDA_back/wrangler.jsonc`](./KDA_back/wrangler.jsonc).
+
+| Pieza | En Node (local, Render) | En Cloudflare |
+|---|---|---|
+| Frontend | `express.static` | Static Assets, desde `KDA_front` |
+| API (Express) | `app.js` | `worker.js`, dentro de un Durable Object |
+| Base de datos | SQLite en archivo | D1 `kda-gota`, con las mismas migraciones de Prisma |
+| Fotos | `STORAGE_DIR` | Workers KV `kda-gota-fotos` |
+| Limpieza de EXIF/GPS | `sharp` | binding Images (5000 fotos al mes gratis) |
+
+El código común está en `src/crear-app.js`. Lo que cambia por plataforma se elige en `imports` de `KDA_back/package.json`: archivos `*.node.js` y `*.workerd.js`. Express corre en un Durable Object porque el plan gratuito da 10 ms de CPU por petición a un Worker y el login con bcrypt necesita unos 100 ms.
+
+Desde `KDA_back`, con `npx wrangler login` hecho:
+
+```bash
+npm run cf:dev      # local, con el runtime de Workers
+npm run cf:deploy   # aplica migraciones pendientes en D1 y despliega
+npm run cf:seed     # bebederos, códigos QR y cuenta admin que falten (idempotente)
+```
+
+`cf:dev` necesita un `KDA_back/.dev.vars` con `JWT_SECRET` y, la primera vez, `npx wrangler d1 migrations apply DB --local` y `npm run cf:seed -- --local`.
+
+Para crear la cuenta de administrador, define la contraseña solo en tu terminal (PowerShell). El correo por defecto es `admin@pucp.edu.pe`; se cambia con `$env:ADMIN_EMAIL`:
+
+```powershell
+$env:ADMIN_PASSWORD = Read-Host -MaskInput "Contraseña"; npm run cf:seed; Remove-Item Env:ADMIN_PASSWORD
+```
+
+`JWT_SECRET` es un secreto del Worker (`npx wrangler secret put JWT_SECRET`); cambiarlo cierra todas las sesiones. Antes de imprimir etiquetas, decide el dominio definitivo y ponlo en `APP_URL`: es la dirección que queda dentro de cada QR.
+
+Antes de una migración que borre datos, haz una copia con `npx wrangler d1 export DB --remote --output respaldo.sql`.
 
 ## Render: demo efímera frente a despliegue persistente
 
