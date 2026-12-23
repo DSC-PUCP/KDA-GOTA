@@ -1,6 +1,9 @@
 {
 	"$schema": "./node_modules/wrangler/config-schema.json",
 	"name": "kda-gota",
+	// Cuenta de Cloudflare de DSC PUCP. Fijarla evita desplegar por error en la cuenta
+	// personal de quien tenga la sesión de Wrangler abierta.
+	"account_id": "PENDIENTE-CUENTA-DSC",
 	"main": "worker.js",
 	"compatibility_date": "2026-12-01",
 	"compatibility_flags": ["nodejs_compat"],
@@ -22,13 +25,12 @@
 		{
 			"binding": "DB",
 			"database_name": "kda-gota",
-			"database_id": "3e6001e1-af3e-43af-85c3-fa5b5994a091",
 			"migrations_dir": "prisma/migrations",
 			"migrations_pattern": "prisma/migrations/*/migration.sql"
 		}
 	],
 	// Fotos de los reportes.
-	"kv_namespaces": [{ "binding": "FOTOS", "id": "97c3d7389c9844aba1df6c353a3128aa" }],
+	"kv_namespaces": [{ "binding": "FOTOS" }],
 	// Valida y re-encodea las fotos (elimina EXIF/GPS).
 	"images": { "binding": "IMAGES" },
 
@@ -38,7 +40,7 @@
 		"JWT_EXPIRES_IN": "1d",
 		// Origen que va dentro de los QR impresos: si cambia, las etiquetas ya pegadas
 		// apuntan a la dirección anterior.
-		"APP_URL": "https://kda-gota.gianomontanoc.workers.dev",
+		"APP_URL": "https://kda-gota.dscpucp.workers.dev",
 		// No cambiar nunca: los códigos QR se derivan de este valor.
 		"QR_SALT": "kda-gota-qr"
 	}

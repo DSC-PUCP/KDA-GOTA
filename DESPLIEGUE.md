@@ -100,7 +100,7 @@ El seed omite crear bebederos si la tabla ya contiene alguno; para bebederos act
 
 ## Cloudflare (producción)
 
-Dirección: <https://kda-gota.gianomontanoc.workers.dev>. Todo cabe en el plan gratuito. La configuración está en [`KDA_back/wrangler.jsonc`](./KDA_back/wrangler.jsonc).
+Dirección prevista: <https://kda-gota.dscpucp.workers.dev>, en la cuenta de Cloudflare de DSC PUCP (`account_id` en `wrangler.jsonc`). Todo cabe en el plan gratuito. La configuración está en [`KDA_back/wrangler.jsonc`](./KDA_back/wrangler.jsonc).
 
 | Pieza | En Node (local, Render) | En Cloudflare |
 |---|---|---|
@@ -112,7 +112,9 @@ Dirección: <https://kda-gota.gianomontanoc.workers.dev>. Todo cabe en el plan g
 
 El código común está en `src/crear-app.js`. Lo que cambia por plataforma se elige en `imports` de `KDA_back/package.json`: archivos `*.node.js` y `*.workerd.js`. Express corre en un Durable Object porque el plan gratuito da 10 ms de CPU por petición a un Worker y el login con bcrypt necesita unos 100 ms.
 
-Desde `KDA_back`, con `npx wrangler login` hecho:
+Cada push a `main` despliega solo con Workers Builds (directorio raíz `KDA_back`, compilación `npx prisma generate`, despliegue `npm run cf:deploy`). El token de Workers Builds necesita además el permiso **D1: Edit** para aplicar las migraciones.
+
+A mano, desde `KDA_back` y con `npx wrangler login` hecho:
 
 ```bash
 npm run cf:dev      # local, con el runtime de Workers

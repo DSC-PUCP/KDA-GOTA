@@ -2,12 +2,12 @@
 	// Solo para prisma/seed-d1.js: conecta el script a la BD D1 de producción.
 	"$schema": "./node_modules/wrangler/config-schema.json",
 	"name": "kda-gota-seed",
+	"account_id": "PENDIENTE-CUENTA-DSC",
 	"compatibility_date": "2026-12-01",
 	"d1_databases": [
 		{
 			"binding": "DB",
 			"database_name": "kda-gota",
-			"database_id": "3e6001e1-af3e-43af-85c3-fa5b5994a091",
 			"remote": true
 		}
 	]
