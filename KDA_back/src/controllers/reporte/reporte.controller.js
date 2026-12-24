@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 
 import { deleteImage, storeImage } from "#image-storage";
 import { sanitizarImagen } from "#sanitizar-imagen";
-import { avisarNuevo, avisarResuelto } from "../../utils/aviso-correo.js";
+import { avisarResuelto } from "../../utils/aviso-correo.js";
 import { reporteParaLectura } from "../../utils/reporte-privacidad.js";
 
 const EXTENSION_BY_MIME = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
@@ -267,11 +267,7 @@ export const createReporte = async (req, res, next) => {
                 foto_key: savedImage?.key,
                 bebedero_id: bebederoId,
             },
-            include: { bebedero: { include: { pabellon: true } } },
         });
-
-        // Sin await: quien reporta no tiene que esperar a que salga el correo.
-        void avisarNuevo({ reporte, bebedero: reporte.bebedero });
 
         const { id, tipo: savedType, estado: savedState, fecha_revision: savedDate, bebedero_id: savedBebederoId, createdAt } = reporte;
         res.status(201).json({
