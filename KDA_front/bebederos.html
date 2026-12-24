@@ -117,7 +117,7 @@
 							<option value="">Cargando pabellones…</option>
 						</select>
 					</label>
-					<label class="campo" for="bm-create-state">
+					<label class="campo" for="bm-create-state" id="bm-create-state-field">
 						<span>Estado inicial</span>
 						<select id="bm-create-state" name="estado" data-native-dropdown required>
 							<option value="ACTIVO">Funciona</option>
@@ -134,7 +134,7 @@
 						<input id="bm-create-longitude" name="longitud" type="number" step="any" min="-180" max="180" inputmode="decimal" required>
 					</label>
 				</div>
-				<section class="bm-create-photo" aria-labelledby="bm-create-photo-title">
+				<section class="bm-create-photo" id="bm-create-photo" aria-labelledby="bm-create-photo-title">
 					<label class="campo" for="bm-create-photo-file">
 						<span id="bm-create-photo-title">Foto de referencia (opcional)</span>
 						<input id="bm-create-photo-file" type="file" accept="image/*" aria-describedby="bm-create-photo-help">
@@ -213,6 +213,11 @@
 							<button type="button" class="btn-sec" id="bm-state-reload" hidden>Recargar estado</button>
 							<button type="button" class="btn-principal" id="bm-state-save">Guardar estado</button>
 						</section>
+						<div class="bm-point-actions" id="bm-point-actions" hidden>
+							<button type="button" class="btn-sec" id="bm-point-edit">Editar datos</button>
+							<button type="button" class="btn-sec bm-point-delete" id="bm-point-delete">Eliminar</button>
+							<p class="aviso-error" id="bm-point-error" role="alert" hidden></p>
+						</div>
 					</section>
 				</div>
 			</div>

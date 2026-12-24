@@ -39,6 +39,7 @@
 	let botonAmpliarFoto = null;
 	let disparadorCreacion = null;
 	let guardandoCreacion = false;
+	let puntoEnEdicion = null; // null: el formulario crea; si no, edita este punto
 	let vistaPreviaFotoCreacion = null;
 	const seleccionQr = new Set();
 	const fotosLocalesPorBebedero = new Map();
@@ -65,18 +66,6 @@
 
 	function codigoNormalizado(valor) {
 		return String(valor == null ? "" : valor).trim().toUpperCase();
-	}
-
-	function urlGoogleMaps(valor) {
-		if (typeof valor !== "string" || !valor.trim()) return "";
-		try {
-			const url = new URL(valor);
-			const host = url.hostname.toLowerCase();
-			const esGoogle = host === "maps.app.goo.gl" || host === "google.com" || host.endsWith(".google.com");
-			return url.protocol === "https:" && esGoogle ? url.href : "";
-		} catch (_) {
-			return "";
-		}
 	}
 
 	function cerrarSesionSiExpirada(error) {
@@ -125,13 +114,12 @@
 
 			const archivo = String(entrada.archivo_imagen || "");
 			const imagen = /^[a-z0-9-]+\.png$/i.test(archivo) ? `assets/bebederos/${archivo}` : "";
-			const maps = urlGoogleMaps(entrada.url_maps);
 			const anterior = fotos.get(codigo);
-			if (anterior && (anterior.imagen !== imagen || anterior.maps !== maps)) {
+			if (anterior && anterior.imagen !== imagen) {
 				fotos.set(codigo, null);
 				return;
 			}
-			if (!fotos.has(codigo)) fotos.set(codigo, { imagen, maps });
+			if (!fotos.has(codigo)) fotos.set(codigo, { imagen });
 		});
 		return fotos;
 	}
@@ -386,6 +374,7 @@
 					.find((boton) => boton.dataset.puntoId === String(idSolicitado));
 				abrirDetalle(puntoSolicitado, disparador || $("bm-search"));
 			} else $("bm-summary").textContent = "No se encontró el bebedero indicado en el enlace.";
+			history.replaceState(null, "", location.pathname); // solo se abre la primera vez
 		}
 		return true;
 	}
@@ -486,6 +475,7 @@
 			pabellones.forEach((pabellon) => {
 				select.add(new Option(`${pabellon.nombre.trim()} (#${pabellon.id})`, String(pabellon.id)));
 			});
+			if (puntoEnEdicion) select.value = String(puntoEnEdicion.pabellon_id);
 			select.disabled = pabellones.length === 0;
 			submit.disabled = pabellones.length === 0;
 			if (pabellones.length) mostrarEstadoCreacion("", false);
@@ -496,14 +486,17 @@
 		}
 	}
 
-	function abrirCreacion(evento) {
+	const textoGuardar = () => (puntoEnEdicion ? "Guardar cambios" : "Crear bebedero");
+
+	function abrirFormulario(disparador, punto = null) {
 		const dialogo = $("bm-create-dialog");
 		if (typeof dialogo.showModal !== "function") {
 			$("bm-summary").textContent = "Este navegador no admite el diálogo para crear bebederos.";
 			return;
 		}
 		if (dialogo.open) return;
-		disparadorCreacion = evento.currentTarget;
+		disparadorCreacion = disparador;
+		puntoEnEdicion = punto;
 		limpiarFotoCreacion();
 		$("bm-create-form").reset();
 		$("bm-create-code").setCustomValidity("");
@@ -511,17 +504,27 @@
 		$("bm-create-pavilion").replaceChildren(new Option("Cargando pabellones…", ""));
 		$("bm-create-pavilion").disabled = true;
 		$("bm-create-submit").disabled = true;
-		$("bm-create-submit").textContent = "Crear bebedero";
+		$("bm-create-submit").textContent = textoGuardar();
+		$("bm-create-title").textContent = punto ? `Editar ${punto.codigo}` : "Nuevo bebedero";
+		// El código identifica la foto y va impreso en la etiqueta: no se edita.
+		$("bm-create-code").readOnly = Boolean(punto);
+		$("bm-create-state-field").hidden = Boolean(punto); // el estado se cambia en el detalle
+		$("bm-create-photo").hidden = Boolean(punto);
+		if (punto) {
+			$("bm-create-code").value = punto.codigo;
+			$("bm-create-latitude").value = punto.latitud;
+			$("bm-create-longitude").value = punto.longitud;
+		}
 		mostrarEstadoCreacion("", false);
 		dialogo.showModal();
-		$("bm-create-code").focus();
+		$(punto ? "bm-create-latitude" : "bm-create-code").focus();
 		void cargarPabellonesCreacion();
 	}
 
 	function mensajeErrorCreacion(status, cuerpo) {
 		if (status === 400) return cuerpo.error || "Revisa el código, estado, pabellón y coordenadas.";
-		if (status === 403) return "Tu cuenta no tiene permiso para crear bebederos.";
-		if (status === 404) return "El pabellón seleccionado ya no existe o no está activo. Recarga el formulario.";
+		if (status === 403) return "Tu cuenta no tiene permiso para gestionar bebederos.";
+		if (status === 404) return puntoEnEdicion ? "Este bebedero ya no existe. Recarga la página." : "El pabellón seleccionado ya no existe o no está activo. Recarga el formulario.";
 		if (status === 409) return "Ya existe un bebedero con ese código. Elige otro código.";
 		return cuerpo.error || `El servidor respondió ${status}.`;
 	}
@@ -554,17 +557,16 @@
 		submit.textContent = "Guardando…";
 		$("bm-create-close").disabled = true;
 		$("bm-create-cancel").disabled = true;
-		mostrarEstadoCreacion("Guardando el nuevo bebedero…", false);
+		mostrarEstadoCreacion(puntoEnEdicion ? "Guardando los cambios…" : "Guardando el nuevo bebedero…", false);
 		try {
-			const respuesta = await fetch(`${API_BASE}/api/v1/bebederos`, {
-				method: "POST",
+			const respuesta = await fetch(`${API_BASE}/api/v1/bebederos${puntoEnEdicion ? `/${puntoEnEdicion.id}` : ""}`, {
+				method: puntoEnEdicion ? "PUT" : "POST",
 				headers: { "Content-Type": "application/json", Authorization: `Bearer ${token()}` },
 				body: JSON.stringify({
-					codigo,
 					latitud,
 					longitud,
-					estado: $("bm-create-state").value,
-					pabellon_id: pabellonId
+					pabellon_id: pabellonId,
+					...(puntoEnEdicion ? {} : { codigo, estado: $("bm-create-state").value })
 				})
 			});
 			if (respuesta.status === 401) {
@@ -576,6 +578,15 @@
 				const error = new Error(mensajeErrorCreacion(respuesta.status, cuerpo));
 				error.status = respuesta.status;
 				throw error;
+			}
+
+			if (puntoEnEdicion) {
+				const actualizada = await cargar();
+				$("bm-create-dialog").close();
+				$("bm-summary").textContent = actualizada
+					? `Cambios de ${codigo} guardados.`
+					: `Cambios de ${codigo} guardados, pero no se pudo actualizar la grilla.`;
+				return;
 			}
 
 			const fotoNoPersistida = Boolean(vistaPreviaFotoCreacion);
@@ -605,7 +616,7 @@
 				$("bm-create-close").disabled = false;
 				$("bm-create-cancel").disabled = false;
 				submit.disabled = $("bm-create-pavilion").disabled || !$("bm-create-pavilion").value;
-				submit.textContent = "Crear bebedero";
+				submit.textContent = textoGuardar();
 			}
 		}
 	}
@@ -872,10 +883,11 @@
 			? (reportesParciales ? `Al menos ${conteo}` : String(conteo))
 			: "No disponible";
 
-		const mapeo = fotosPorCodigo.get(codigoNormalizado(punto.codigo));
-		const mapsLink = $("bm-maps-link");
-		mapsLink.hidden = !mapeo || !mapeo.maps;
-		if (!mapsLink.hidden) mapsLink.href = mapeo.maps;
+		// Con las coordenadas guardadas, para que refleje las ediciones.
+		$("bm-maps-link").href = `https://www.google.com/maps?q=${punto.latitud},${punto.longitud}`;
+		$("bm-maps-link").hidden = false;
+		$("bm-point-actions").hidden = sessionStorage.getItem("kda_rol") !== "ADMIN";
+		$("bm-point-error").hidden = true;
 
 		$("bm-detail-content").hidden = false;
 		$("bm-photo-viewer").hidden = true;
@@ -886,6 +898,51 @@
 		if (enfocarEstado && sessionStorage.getItem("kda_rol") === "ADMIN") {
 			(estadoValido(punto.estado) ? $("bm-state-select") : $("bm-state-reload")).focus();
 		} else $("bm-detail-close").focus();
+	}
+
+	function editarPunto() {
+		const punto = puntoActivo;
+		const disparador = disparadorDetalle;
+		if (!punto) return;
+		cerrarDetalle();
+		abrirFormulario(disparador, punto);
+	}
+
+	async function eliminarPunto() {
+		const punto = puntoActivo;
+		if (!punto) return;
+		const abiertos = reportesPorBebedero.get(punto.id) || 0;
+		const confirmado = await window.confirmarAccion({
+			titulo: `Eliminar ${punto.codigo}`,
+			mensaje: `Dejará de verse en el mapa y su QR dejará de funcionar.${abiertos ? ` Tiene ${abiertos} ${abiertos === 1 ? "reporte abierto" : "reportes abiertos"}.` : ""}\n\nPara recuperarlo, vuelve a crearlo con el mismo código.`
+		});
+		if (!confirmado) return;
+
+		const boton = $("bm-point-delete");
+		boton.disabled = true;
+		boton.textContent = "Eliminando…";
+		$("bm-point-error").hidden = true;
+		try {
+			const respuesta = await fetch(`${API_BASE}/api/v1/bebederos/${punto.id}`, {
+				method: "DELETE",
+				headers: { Authorization: `Bearer ${token()}` }
+			});
+			if (respuesta.status === 401) { cerrarSesion(); return; }
+			// 404: otra persona ya lo eliminó; el resultado es el mismo.
+			if (!respuesta.ok && respuesta.status !== 404) {
+				const cuerpo = await respuesta.json().catch(() => ({}));
+				throw new Error(respuesta.status === 403 ? "Tu cuenta no tiene permiso para eliminar bebederos." : cuerpo.error || `El servidor respondió ${respuesta.status}.`);
+			}
+			seleccionQr.delete(punto.id);
+			cerrarDetalle();
+			if (await cargar()) $("bm-summary").textContent = `${punto.codigo} eliminado.`;
+		} catch (error) {
+			$("bm-point-error").textContent = `No se pudo eliminar. ${error.message}`;
+			$("bm-point-error").hidden = false;
+		} finally {
+			boton.disabled = false;
+			boton.textContent = "Eliminar";
+		}
 	}
 
 	function cerrarDetalle() {
@@ -1126,8 +1183,9 @@
 		else location.href = url;
 	}
 
+	// Solo "input": con "change" la grilla se redibuja al salir del campo y se pierde el clic en la tarjeta.
+	$("bm-search").addEventListener("input", () => paginador.reiniciar());
 	["input", "change"].forEach((evento) => {
-		$("bm-search").addEventListener(evento, () => paginador.reiniciar());
 		$("bm-filter-state").addEventListener(evento, () => paginador.reiniciar());
 		$("bm-filter-pavilion").addEventListener(evento, () => paginador.reiniciar());
 		$("bm-filter-reports").addEventListener(evento, () => paginador.reiniciar());
@@ -1146,7 +1204,9 @@
 	});
 	$("bm-select-all").addEventListener("click", alternarSeleccionFiltrada);
 	$("bm-print-selected").addEventListener("click", irAImprimirSeleccion);
-	$("bm-create-open").addEventListener("click", abrirCreacion);
+	$("bm-create-open").addEventListener("click", (evento) => abrirFormulario(evento.currentTarget));
+	$("bm-point-edit").addEventListener("click", editarPunto);
+	$("bm-point-delete").addEventListener("click", eliminarPunto);
 	$("bm-create-close").addEventListener("click", () => $("bm-create-dialog").close());
 	$("bm-create-cancel").addEventListener("click", () => $("bm-create-dialog").close());
 	$("bm-create-dialog").addEventListener("click", (evento) => {

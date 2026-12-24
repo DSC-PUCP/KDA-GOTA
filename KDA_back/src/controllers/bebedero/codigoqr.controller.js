@@ -47,7 +47,7 @@ const buscarPorCodigo = (codigo) =>
 export const getCodigos = async (req, res, next) => {
     try {
         const codigos = await client.codigoQR.findMany({
-            where: { activo: true },
+            where: { activo: true, bebedero: { activo: true } },
             include: { bebedero: { include: { pabellon: true } } },
             orderBy: { id: "asc" },
         });

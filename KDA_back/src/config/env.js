@@ -19,7 +19,8 @@ export const {
     ADMIN_EMAIL,
     ADMIN_PASSWORD,
     SMTP_USER,
-    SMTP_PASS
+    SMTP_PASS,
+    AVISOS_CORREO
 } = process.env; // viene del env variable file
 
 // URL pública que se codifica dentro de los QR impresos. DEBE ser absoluta y

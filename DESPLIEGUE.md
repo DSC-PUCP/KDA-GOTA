@@ -130,7 +130,7 @@ Para crear la cuenta de administrador, define la contraseña solo en tu terminal
 $env:ADMIN_PASSWORD = Read-Host -MaskInput "Contraseña"; npm run cf:seed; Remove-Item Env:ADMIN_PASSWORD
 ```
 
-Al marcar un reporte como resuelto se avisa por Gmail a quien dejó su correo. Usa dos secretos del Worker: `SMTP_USER` (la cuenta) y `SMTP_PASS` (una [contraseña de aplicación](https://myaccount.google.com/apppasswords)). Sin ellos el reporte se resuelve igual y el panel indica que el aviso no salió.
+Al marcar un reporte como resuelto se avisa por Gmail a quien dejó su correo. Usa dos secretos del Worker: `SMTP_USER` (la cuenta) y `SMTP_PASS` (una [contraseña de aplicación](https://myaccount.google.com/apppasswords)). Sin ellos el reporte se resuelve igual y el panel indica que el aviso no salió. Cada reporte nuevo se avisa a `AVISOS_CORREO` (secreto opcional, varios correos separados por comas) o, si no existe, a `SMTP_USER`.
 
 `worker.js` acepta hasta 30 reportes por minuto desde una misma IP (`ratelimits` en `wrangler.jsonc`).
 

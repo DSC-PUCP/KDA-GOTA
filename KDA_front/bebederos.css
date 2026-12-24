@@ -100,6 +100,12 @@
 .bm-state-editor .btn-principal, .bm-state-editor .btn-sec { min-height: 44px; }
 .bm-state-editor [role="alert"], .bm-state-editor [role="status"] { margin: 0; }
 .bm-state-editor .aviso-info { color: #0d47a1; }
+.bm-point-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--borde); }
+.bm-point-actions[hidden] { display: none; }
+.bm-point-actions .btn-sec { flex: 1; height: 44px; }
+.bm-point-actions .bm-point-delete { color: #c62828; }
+.bm-point-actions .aviso-error { flex-basis: 100%; margin: 0; }
+.bm-create-fields input[readonly] { background-color: #f4f7fa; color: var(--tinta-2); }
 .bm-state-warning { margin: 0; padding: 10px 12px; border: 1px solid #e8b457; border-radius: 10px; background: #fff8e6; color: #684600; font-size: 13px; font-weight: 700; line-height: 1.45; }
 .bm-state-hint { margin: 0; color: var(--tinta-2); font-size: 13px; }
 .bm-dialog-panel.bm-photo-mode { background: #111820; color: #fff; }

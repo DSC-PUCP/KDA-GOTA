@@ -96,6 +96,35 @@ test.describe('Seguridad y control de acceso', () => {
       expect((await request.put('/api/v1/bebederos/999999', { headers: h, data: { estado: 'ACTIVO' } })).status()).toBe(404);
     });
 
+    test('TC-ADM-05 crear, editar, eliminar y recuperar un bebedero', async ({ request }) => {
+      const token = await loginAdmin(request);
+      test.skip(!token, 'Sin credenciales de admin en el entorno');
+      const headers = { Authorization: `Bearer ${token}` };
+      const { pabellon_id } = await primerBebedero(request);
+      const nuevo = { codigo: `BEB-QA-${Date.now()}`, latitud: -12.07, longitud: -77.08, pabellon_id };
+      const qrs = async (id: number) => (await (await request.get('/api/v1/codigos')).json()).data.filter((q: any) => q.bebedero_id === id);
+
+      const creado = await request.post('/api/v1/bebederos', { headers, data: nuevo });
+      expect(creado.status()).toBe(201);
+      const { id } = (await creado.json()).data;
+      const [qr] = await qrs(id);
+      expect(qr.codigo).toMatch(/^[0-9A-F]{8}$/);
+
+      expect((await request.put(`/api/v1/bebederos/${id}`, { headers, data: { latitud: -12.071 } })).status()).toBe(200);
+      expect((await (await request.get(`/api/v1/bebederos/${id}`)).json()).data.latitud).toBe(-12.071);
+      expect((await request.post('/api/v1/bebederos', { headers, data: nuevo })).status()).toBe(409);
+
+      expect((await request.delete(`/api/v1/bebederos/${id}`, { headers })).status()).toBe(200);
+      expect((await request.get(`/api/v1/bebederos/${id}`)).status()).toBe(404);
+      expect((await request.get(`/q/${qr.codigo}`, { maxRedirects: 0 })).status()).toBe(404);
+      expect(await qrs(id)).toEqual([]);
+
+      const recuperado = await request.post('/api/v1/bebederos', { headers, data: nuevo });
+      expect((await recuperado.json()).data.id).toBe(id);
+      expect((await qrs(id)).map((q: any) => q.codigo)).toEqual([qr.codigo]);
+      await request.delete(`/api/v1/bebederos/${id}`, { headers });
+    });
+
     test('TC-ADM-03 resumen de reportes', async ({ request }) => {
       const token = await loginAdmin(request);
       test.skip(!token, 'Sin credenciales de admin en el entorno');

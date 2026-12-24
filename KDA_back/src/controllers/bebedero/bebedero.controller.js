@@ -1,4 +1,5 @@
 import client from "../../database/sqlite.js";
+import { codigoDeBebedero } from "../../utils/codigo-qr.js";
 
 const parseId = (id) => {
     if (typeof id !== "number" && typeof id !== "string") return null;
@@ -129,15 +130,28 @@ export const createBebedero = async (req, res, next) => {
         const pabellonId = parseId(pabellon_id);
         if (pabellonId === null) throw badRequest("pabellon_id must be a positive integer");
 
-        const bebedero = await client.bebedero.create({
-            data: {
-                codigo,
-                latitud: latitude,
-                longitud: longitude,
-                estado: normalizeState(estado),
-                pabellon_id: pabellonId,
-            },
-        });
+        const data = {
+            codigo,
+            latitud: latitude,
+            longitud: longitude,
+            estado: normalizeState(estado),
+            pabellon_id: pabellonId,
+        };
+
+        // Volver a crear un punto eliminado lo recupera, con su historial y el QR ya impreso.
+        const eliminado = typeof codigo === "string"
+            && await client.bebedero.findFirst({ where: { codigo, activo: false }, select: { id: true } });
+        const bebedero = eliminado
+            ? await client.bebedero.update({
+                where: { id: eliminado.id },
+                data: { ...data, activo: true, deleted_at: null, deleted_by: null },
+            })
+            : await client.bebedero.create({ data });
+
+        const conQr = await client.codigoQR.findFirst({ where: { bebedero_id: bebedero.id, activo: true }, select: { id: true } });
+        if (!conQr) {
+            await client.codigoQR.create({ data: { codigo: codigoDeBebedero(bebedero.id), bebedero_id: bebedero.id } });
+        }
 
         res.status(201).json({ success: true, data: bebedero });
     } catch (error) {
