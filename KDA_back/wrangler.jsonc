@@ -35,7 +35,13 @@
 	// Valida y re-encodea las fotos (elimina EXIF/GPS).
 	"images": { "binding": "IMAGES" },
 
-	// JWT_SECRET no va aquí: es un secreto (`npx wrangler secret put JWT_SECRET`).
+	// Freno al spam de reportes, por IP. Es holgado a propósito: en el campus mucha
+	// gente sale a internet con la misma IP.
+	"ratelimits": [
+		{ "name": "LIMITE_REPORTES", "namespace_id": "1001", "simple": { "limit": 30, "period": 60 } }
+	],
+
+	// JWT_SECRET, SMTP_USER y SMTP_PASS no van aquí: son secretos (`npx wrangler secret put JWT_SECRET`).
 	"vars": {
 		"NODE_ENV": "production",
 		"JWT_EXPIRES_IN": "1d",

@@ -65,7 +65,7 @@
 		}
 		const res = await fetch(`${API_BASE}/api/v1/reportes`, opts);
 		const json = await res.json().catch(() => ({}));
-		if (!res.ok) throw new Error(json.error || `API reportes respondió ${res.status}`);
+		if (!res.ok) throw Object.assign(new Error(json.error || `API reportes respondió ${res.status}`), { status: res.status });
 		return json.data;
 	}
 

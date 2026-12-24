@@ -534,6 +534,9 @@ dlg.form.addEventListener("submit", async e => {
 	} catch (err) {
 		console.error(err);
 		btn.disabled = false; btn.textContent = "Enviar reporte";
+		$("hoja-error-txt").textContent = err.status === 429
+			? "Están llegando muchos reportes a la vez. Espera un minuto y reintenta; lo que escribiste no se perdió."
+			: "Inténtalo de nuevo. Revisa tu conexión; lo que escribiste no se perdió.";
 		$("hoja-error").hidden = false;
 		$("hoja-reintentar").focus();
 	}

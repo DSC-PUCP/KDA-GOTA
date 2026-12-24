@@ -21,10 +21,18 @@ export class Api extends DurableObject {
 }
 
 export default {
-    fetch(request, env) {
+    async fetch(request, env) {
         const { pathname } = new URL(request.url);
         if (pathname.startsWith('/uploads/') && ['GET', 'HEAD'].includes(request.method)) {
             return responderFoto(pathname);
+        }
+        if (request.method === 'POST' && pathname.replace(/\/+$/, '') === '/api/v1/reportes') {
+            const { success } = await env.LIMITE_REPORTES.limit({
+                key: request.headers.get('CF-Connecting-IP') ?? 'sin-ip',
+            });
+            if (!success) {
+                return Response.json({ success: false, error: 'Too many reports, try again in a minute' }, { status: 429 });
+            }
         }
         // Una sola instancia, cerca de la BD D1 (este de Norteamérica).
         return env.API.getByName('api', { locationHint: 'enam' }).fetch(request);

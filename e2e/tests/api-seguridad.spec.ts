@@ -69,6 +69,23 @@ test.describe('Seguridad y control de acceso', () => {
       expect(txt).not.toContain('foto_key');
     });
 
+    test('TC-ADM-04 resolver un reporte intenta el aviso una sola vez y no expone el correo', async ({ request }) => {
+      const token = await loginAdmin(request);
+      test.skip(!token, 'Sin credenciales de admin en el entorno');
+      const h = { Authorization: `Bearer ${token}` };
+      const b = await primerBebedero(request);
+      const crear = async (extra: object) => (await (await request.post('/api/v1/reportes', { data: { bebedero_id: b.id, estado: 'FUGA', observacion: '[QA-AUTO]', ...extra } })).json()).data.id;
+      const pasarA = async (id: number, tipo: string) => (await request.put(`/api/v1/reportes/${id}`, { headers: h, data: { tipo } })).text();
+
+      const conCorreo = await crear({ correo_reporte: 'qa.mask@example.com' });
+      expect(await pasarA(conCorreo, 'REVISION')).not.toContain('aviso_enviado');
+      const resuelto = await pasarA(conCorreo, 'RESUELTO');
+      expect(resuelto).toContain('aviso_enviado');
+      expect(resuelto).not.toContain('qa.mask@example.com');
+      expect(await pasarA(conCorreo, 'RESUELTO')).not.toContain('aviso_enviado');
+      expect(await pasarA(await crear({}), 'RESUELTO')).not.toContain('aviso_enviado');
+    });
+
     test('TC-ADM-02 admin: validación al cambiar estado de bebedero', async ({ request }) => {
       const token = await loginAdmin(request);
       test.skip(!token, 'Sin credenciales de admin en el entorno');

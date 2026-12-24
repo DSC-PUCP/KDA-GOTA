@@ -745,11 +745,15 @@
 
 		const guardados = [];
 		const fallidos = [];
+		let sinAviso = 0;
 		resultados.forEach((resultado, indice) => {
-			if (resultado.status === "fulfilled") guardados.push(ids[indice]);
+			if (resultado.status === "fulfilled") {
+				guardados.push(ids[indice]);
+				if (resultado.value.data?.aviso_enviado === false) sinAviso += 1;
+			}
 			else fallidos.push({ id: ids[indice], mensaje: resultado.reason && resultado.reason.message ? resultado.reason.message : "Error inesperado" });
 		});
-		return { sesionExpirada: false, guardados, fallidos };
+		return { sesionExpirada: false, guardados, fallidos, sinAviso };
 	}
 
 	$("dr-revision").addEventListener("click", async () => {
@@ -844,6 +848,7 @@
 				mostrarAviso("dr-status", confirmado
 					? `Se resolvieron ${resultado.guardados.length} reportes y se recargaron los datos.`
 					: `Se resolvieron ${resultado.guardados.length} reportes, pero no se pudo verificar la recarga.`);
+				if (resultado.sinAviso) mostrarAviso("dr-error", `No se pudo enviar el aviso por correo de ${resultado.sinAviso} reportes.`);
 			}
 		} catch (err) {
 			if (err.message !== "Sesión expirada") mostrarAviso("dlg-error", `No se pudo guardar. ${err.message}`);

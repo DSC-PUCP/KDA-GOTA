@@ -17,7 +17,9 @@ export const {
     STORAGE_PUBLIC_URL,
     STORAGE_ADAPTER_MODULE,
     ADMIN_EMAIL,
-    ADMIN_PASSWORD
+    ADMIN_PASSWORD,
+    SMTP_USER,
+    SMTP_PASS
 } = process.env; // viene del env variable file
 
 // URL pública que se codifica dentro de los QR impresos. DEBE ser absoluta y
