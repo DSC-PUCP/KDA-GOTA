@@ -112,7 +112,7 @@ Dirección: <https://kda-gota.dscpucp.workers.dev>, en la cuenta de Cloudflare d
 
 El código común está en `src/crear-app.js`. Lo que cambia por plataforma se elige en `imports` de `KDA_back/package.json`: archivos `*.node.js` y `*.workerd.js`. Express corre en un Durable Object porque el plan gratuito da 10 ms de CPU por petición a un Worker y el login con bcrypt necesita unos 100 ms.
 
-Cada push a `main` despliega solo con Workers Builds (directorio raíz `KDA_back`, compilación `npx prisma generate`, despliegue `npm run cf:deploy`). La conexión con GitHub y su token son del usuario de DSC, no de una persona. Si se vuelve a crear el token, hay que añadirle el permiso **D1: Edit**: sin él fallan las migraciones y no se despliega.
+Cada push a `main` despliega solo con Workers Builds (directorio raíz `KDA_back`, compilación `npx prisma generate`, despliegue `npm run cf:deploy`). El token que usa (Settings > Builds > API token) pertenece al usuario de Cloudflare que lo creó y deja de servir si esa persona sale de la cuenta; para que no dependa de nadie, créalo con el usuario de DSC. Necesita permiso para editar D1, porque el despliegue aplica las migraciones.
 
 A mano, desde `KDA_back` y con `npx wrangler login` hecho:
 
