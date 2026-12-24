@@ -100,7 +100,7 @@ El seed omite crear bebederos si la tabla ya contiene alguno; para bebederos act
 
 ## Cloudflare (producción)
 
-Dirección prevista: <https://kda-gota.dscpucp.workers.dev>, en la cuenta de Cloudflare de DSC PUCP (`account_id` en `wrangler.jsonc`). Todo cabe en el plan gratuito. La configuración está en [`KDA_back/wrangler.jsonc`](./KDA_back/wrangler.jsonc).
+Dirección: <https://kda-gota.dscpucp.workers.dev>, en la cuenta de Cloudflare de DSC PUCP (`account_id` en `wrangler.jsonc`). Todo cabe en el plan gratuito. La configuración está en [`KDA_back/wrangler.jsonc`](./KDA_back/wrangler.jsonc).
 
 | Pieza | En Node (local, Render) | En Cloudflare |
 |---|---|---|

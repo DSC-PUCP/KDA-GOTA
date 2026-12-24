@@ -3,7 +3,7 @@
 	"name": "kda-gota",
 	// Cuenta de Cloudflare de DSC PUCP. Fijarla evita desplegar por error en la cuenta
 	// personal de quien tenga la sesión de Wrangler abierta.
-	"account_id": "PENDIENTE-CUENTA-DSC",
+	"account_id": "57570242882c9946a2525514ef0ba7a8",
 	"main": "worker.js",
 	"compatibility_date": "2026-12-01",
 	"compatibility_flags": ["nodejs_compat"],
@@ -25,12 +25,13 @@
 		{
 			"binding": "DB",
 			"database_name": "kda-gota",
+			"database_id": "3689c921-b907-4b3e-9332-74d9d0aba599",
 			"migrations_dir": "prisma/migrations",
 			"migrations_pattern": "prisma/migrations/*/migration.sql"
 		}
 	],
 	// Fotos de los reportes.
-	"kv_namespaces": [{ "binding": "FOTOS" }],
+	"kv_namespaces": [{ "binding": "FOTOS", "id": "ed104718b74b4c698034eb690355cc7a" }],
 	// Valida y re-encodea las fotos (elimina EXIF/GPS).
 	"images": { "binding": "IMAGES" },
 
